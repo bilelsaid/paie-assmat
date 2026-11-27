@@ -24,6 +24,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK
         run: ./gradlew assembleDebug --no-daemon
+      - name: DIAG contenu de l'APK (temporaire)
+        run: |
+          A=app/build/outputs/apk/debug/app-debug.apk
+          echo "::notice title=APK debug::$(stat -c %s $A) octets"
+          unzip -l $A | awk 'NR>3 && $1 ~ /^[0-9]+$/ {print $1, $4}' | sort -rn | head -12 | tr '
+' ';' | sed 's/^/::notice title=Plus gros fichiers::/' ; echo
+          ./gradlew -q :app:dependencies --configuration releaseRuntimeClasspath --no-daemon | grep -E '^[+\]' | head -15 | tr '
+' ';' | sed 's/^/::notice title=Dependances runtime::/' ; echo
       - uses: actions/upload-artifact@v4
         with:
           name: paie-assmat-apk
