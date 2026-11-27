@@ -35,6 +35,9 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process
   await pg.fill('#p-nom', 'Said'); await pg.fill('#p-prenom', 'Bilel'); await pg.fill('#p-email', 'x'); await pg.click('#o-next');
   ok((await pg.textContent('#e-p-email')).includes('invalide'), 'erreur email');
   await pg.fill('#p-email', 'said.bilel@outlook.com'); await pg.fill('#p-cp', '92160'); await pg.fill('#p-tel', '06 12 34 56 78'); await pg.selectOption('#p-lien', 'pere'); await pg.click('#o-next');
+  // 1.6.0 (spec 04, FR-P2-1/4) : étape 2 « Second parent », facultative ; vide, Suivant passe à l'enfant.
+  ok((await pg.textContent('#onb h2')).includes('Étape 2 sur 4 — Second parent'), 'étape second parent');
+  await pg.click('#o-next');
   await pg.click('#o-next'); ok((await pg.textContent('#e-c-naissance')).length > 0, 'erreur naissance enfant');
   await pg.fill('#c-nom', 'Said'); await pg.fill('#c-prenom', 'Lina'); await pg.fill('#c-naissance', '2025-03-01'); await pg.click('#o-next');
   ok(await pg.inputValue('#k-start') === '2026-09-07' && await pg.inputValue('#k-taux') === '5.5', 'contrat prérempli depuis v1');
