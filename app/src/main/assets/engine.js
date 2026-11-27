@@ -185,6 +185,24 @@
     return e;
   }
 
+  // Second parent (spec 04, FR-P2-3/4/6) : vide = absent (le lien, pré-rempli, ne compte pas).
+  var P2_FIELDS = ['nom', 'prenom', 'naissance', 'adresse', 'codePostal', 'ville', 'email', 'telephone'];
+  function parent2Empty(q) { return !q || P2_FIELDS.every(function (k) { return !q[k] || !String(q[k]).trim(); }); }
+  function validateParent2(q, today) {
+    if (parent2Empty(q)) return {};
+    var e = validateProfile(q, today); delete e.vivents; return e;
+  }
+
+  // Étapes à redemander (spec 04, FR-P2-12) ; [] = aucune.
+  function missingSteps(P, CH, C, today) {
+    var s = [], ok = function (o) { return Object.keys(o).length === 0; };
+    if (!P || !ok(validateProfile({ nom: P.nom, prenom: P.prenom }, today))) s.push('parent', 'parent2');
+    if (!CH || !ok(validateChild(CH, today))) s.push('child');
+    var k = C ? validateContract(C) : null;
+    if (!k || k.start || k.taux || k.indemnite) s.push('contract');
+    return s;
+  }
+
   function validateChild(c, today) {
     var e = {};
     if (!c.nom || !c.nom.trim()) e.nom = 'Nom obligatoire';
@@ -238,7 +256,7 @@
     SCHEMA_VERSION: SCHEMA_VERSION, STORES: STORES, MONTHS: MONTHS, pad: pad, iso: iso, parseISO: parseISO, addDays: addDays,
     dow: dow, round2: round2, daysBetween: daysBetween, isISODate: isISODate, easter: easter, holidays: holidays,
     flags: flags, computeMonth: computeMonth, refPeriod: refPeriod, leaveRights: leaveRights, groupPeriods: groupPeriods,
-    paymentStatus: paymentStatus, yearSummary: yearSummary, validateProfile: validateProfile, validateChild: validateChild,
+    paymentStatus: paymentStatus, yearSummary: yearSummary, validateProfile: validateProfile, validateParent2: validateParent2, parent2Empty: parent2Empty, missingSteps: missingSteps, validateChild: validateChild,
     validateContract: validateContract, buildExport: buildExport, parseExport: parseExport
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.Engine;
