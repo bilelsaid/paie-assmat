@@ -105,7 +105,7 @@ Un champ nouveau et facultatif apporté par une mise à jour, comme `parent2`, n
 | NFR-4 | Identifiants DOM uniques quand les deux formulaires sont sur le même écran (Réglages) | 0 doublon d'`id` |
 | NFR-5 | Compatibilité des sauvegardes | `schemaVersion` reste 2 ; 100 % des fixtures d'export existantes s'importent |
 | NFR-6 | Même comportement sur les trois cibles | Web PWA, Android WebView, iOS Capacitor, sans code spécifique à une plateforme |
-| NFR-7 | Poids ajouté | < 3 Ko non minifiés dans `app.js` et `engine.js` |
+| NFR-7 | Poids ajouté | < 3 Ko non minifiés dans `app.js` et `engine.js`. **Écart accepté le 2026-11-27 (Bilel) :** 4,4 Ko ajoutés en 1.6.0 (app.js 3,4 Ko, engine.js 1,0 Ko) ; le budget global NFR-X-2 (< 110 Ko) reste tenu (106,6 Ko). |
 
 **NFR-8 Ne jamais redemander une donnée enregistrée (règle générale, toutes versions).** Une donnée déjà sauvegardée n'est redemandée que dans trois cas :
 
