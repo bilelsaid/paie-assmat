@@ -74,7 +74,7 @@ Cinq évolutions sont indispensables pour la v1.1 (F0 à F4), toutes pour le seu
 
 **F0, profil du parent et de l'enfant**
 
-- Au premier lancement, un assistant en 3 étapes saisit le parent, l'enfant puis le contrat ; tout se remplit à la main et reste sur le téléphone, sans compte en ligne.
+- Au premier lancement, un assistant en 3 étapes saisit le parent, l'enfant puis le contrat ; tout se remplit à la main et reste sur le téléphone, sans compte en ligne. *Depuis 1.6.0 : 4 étapes avec le second parent, et seules les étapes manquantes sont redemandées (voir [04-second-parent.md](04-second-parent.md)).*
 - Parent employeur : nom, prénom, date de naissance, adresse complète, e-mail, téléphone, lien avec l'enfant (père ou mère) et réponse à la question « les deux parents vivent-ils avec l'enfant ? » (oui ou non).
 - Enfant : nom, prénom, date de naissance.
 - Contrat : le type est fixé à « 52 semaines » ; le choix 46 semaines ou moins n'apparaît pas avant une version ultérieure.

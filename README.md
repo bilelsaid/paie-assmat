@@ -22,6 +22,9 @@ mais sont supprimées si tu désinstalles l'appli ou si tu effaces ses données.
 
 Documentation et spécifications : voir [`docs/`](docs/README.md).
 
+## Version 1.6.0 — second parent, ne redemander que ce qui manque
+Assistant en 4 étapes : **Second parent** juste après le parent employeur (mêmes champs et mêmes contrôles, sans la question du foyer), facultatif (« Pas de second parent »), avec « Même adresse que le parent 1 ». Section **Second parent** dans Réglages (Enregistrer, Retirer). Au démarrage, l'assistant n'affiche que les étapes dont les données manquent ; une donnée enregistrée n'est jamais redemandée (spec [`docs/specs/04-second-parent.md`](docs/specs/04-second-parent.md), NFR-8). Format de sauvegarde inchangé (`schemaVersion` 2, champ facultatif `profile.parent2`). Le second parent n'apparaît ni dans les messages ni dans les récapitulatifs. **À savoir** : une version ≤ 1.5.0 qui modifie le profil après import perd `parent2` ; mettre à jour les deux téléphones ensemble. Tests : `node --test tests/*.test.js` (TS1-TS7), e2e `node tests/e2e/parent2.e2e.js` (TE1-TE5). **Non vérifié ici** : Android WebView et iOS sur appareil, e2e Playwright (Node absent du poste de développement).
+
 ## Version 1.5.0 — F10 récapitulatif PDF et image
 Boutons **Récapitulatif PDF** / **Récapitulatif image** sur l'écran Mois, **Récapitulatif annuel PDF / image** sur l'écran Année. PDF A4 d'une page (générateur maison, Helvetica intégrée) et PNG 1240 × 1754 issus de la même mise en page (`recap.js`). Aucune adresse, naissance ni coordonnée ; prénom de l'enfant seulement si l'option de partage est cochée ; nom de l'assistante maternelle saisi dans Réglages (facultatif). Fichier : web = téléchargement, Android = création de document (`Android.exportBinary`), iOS = feuille de partage. Format de sauvegarde inchangé (`schemaVersion` 2). **Non vérifié ici** : pont Android sur appareil, partage iOS sur appareil.
 
