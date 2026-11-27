@@ -52,6 +52,8 @@ L'utilisateur principal est le parent-employeur qui déclare chaque mois sur Paj
 
 Cinq évolutions sont indispensables pour la v1.1 (F0 à F4), toutes pour le seul contrat de 52 semaines ; les autres améliorent le confort ou élargissent l'usage. Effort : S = moins de 2 jours, M = 2 à 5 jours, L = plus de 5 jours.
 
+*Statut à jour : voir [SPEC.md](SPEC.md). La colonne ci-dessous est figée au 2026-11-01.*
+
 | Id | Évolution | Priorité | Effort | Statut au 2026-11-01 |
 |---|---|---|---|---|
 | F0 | Profil du parent et de l'enfant, contrat de 52 semaines | Indispensable | S | **Done** (v1.1.0) |

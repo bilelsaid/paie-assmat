@@ -20,7 +20,7 @@ Copie `app-debug.apk` sur le téléphone, ouvre-le, autorise « Installer des ap
 Stockées dans les données de l'appli (IndexedDB). Elles restent sur le téléphone, survivent à la fermeture de l'appli,
 mais sont supprimées si tu désinstalles l'appli ou si tu effaces ses données.
 
-Documentation et spécifications : voir [`docs/`](docs/README.md).
+Documentation et spécifications : voir [`docs/`](docs/README.md). Toutes les fonctionnalités et leur statut : [`docs/specs/SPEC.md`](docs/specs/SPEC.md).
 
 ## Version 1.6.0 — second parent, ne redemander que ce qui manque
 Assistant en 4 étapes : **Second parent** juste après le parent employeur (mêmes champs et mêmes contrôles, sans la question du foyer), facultatif (« Pas de second parent »), avec « Même adresse que le parent 1 ». Section **Second parent** dans Réglages (Enregistrer, Retirer). Au démarrage, l'assistant n'affiche que les étapes dont les données manquent ; une donnée enregistrée n'est jamais redemandée (spec [`docs/specs/04-second-parent.md`](docs/specs/04-second-parent.md), NFR-8). Format de sauvegarde inchangé (`schemaVersion` 2, champ facultatif `profile.parent2`). Le second parent n'apparaît ni dans les messages ni dans les récapitulatifs. **À savoir** : une version ≤ 1.5.0 qui modifie le profil après import perd `parent2` ; mettre à jour les deux téléphones ensemble. Tests : `node --test tests/*.test.js` (TS1-TS7), e2e `node tests/e2e/parent2.e2e.js` (TE1-TE5). **Non vérifié ici** : Android WebView et iOS sur appareil, e2e Playwright (Node absent du poste de développement).
