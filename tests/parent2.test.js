@@ -14,6 +14,10 @@ test('TS1 FR-P2-4 : parent 2 entièrement vide = aucune erreur (étape facultati
   assert.deepEqual(E.validateParent2({}, today), {});
   assert.deepEqual(E.validateParent2({ nom: '', prenom: ' ', email: '', telephone: '', codePostal: '', ville: '', adresse: '', naissance: '', lien: '' }, today), {});
   assert.deepEqual(E.validateParent2(null, today), {});
+  // FR-P2-6 : le lien pré-rempli seul ne rend pas l'étape obligatoire
+  assert.deepEqual(E.validateParent2({ lien: 'mere' }, today), {});
+  assert.ok(E.parent2Empty({ lien: 'mere' }));
+  assert.ok(!E.parent2Empty({ ville: 'Lyon' }));
 });
 
 test('TS2 FR-P2-4 : un seul champ rempli rend nom et prénom obligatoires', () => {

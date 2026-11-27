@@ -185,15 +185,15 @@
     return e;
   }
 
-  // Second parent (spec 04, FR-P2-3/4) : facultatif ; vide = absent, sinon mêmes règles que le parent 1 sans la question du foyer.
-  var P2_FIELDS = ['nom', 'prenom', 'naissance', 'adresse', 'codePostal', 'ville', 'email', 'telephone', 'lien'];
+  // Second parent (spec 04, FR-P2-3/4/6) : vide = absent (le lien, pré-rempli, ne compte pas).
+  var P2_FIELDS = ['nom', 'prenom', 'naissance', 'adresse', 'codePostal', 'ville', 'email', 'telephone'];
   function parent2Empty(q) { return !q || P2_FIELDS.every(function (k) { return !q[k] || !String(q[k]).trim(); }); }
   function validateParent2(q, today) {
     if (parent2Empty(q)) return {};
     var e = validateProfile(q, today); delete e.vivents; return e;
   }
 
-  // Étapes de l'assistant dont les données manquent (spec 04, FR-P2-12, NFR-P2-8) ; [] = rien à redemander.
+  // Étapes à redemander (spec 04, FR-P2-12) ; [] = aucune.
   function missingSteps(P, CH, C, today) {
     var s = [], ok = function (o) { return Object.keys(o).length === 0; };
     if (!P || !ok(validateProfile({ nom: P.nom, prenom: P.prenom }, today))) s.push('parent', 'parent2');

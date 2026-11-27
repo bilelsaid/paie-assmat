@@ -81,20 +81,26 @@
   var val = function (id) { var e = $(id); return e ? e.value.trim() : ''; };
   var numv = function (id) { var s = val(id).replace(',', '.'); return s === '' ? NaN : parseFloat(s); };
 
-  function parentForm(p, withNanny) {
-    p = p || {};
-    return '<div class="grid">' + fld('p-nom', 'Nom', p.nom, { req: 1, attrs: 'autocomplete="family-name"' }) + fld('p-prenom', 'Prénom', p.prenom, { req: 1, attrs: 'autocomplete="given-name"' }) +
-      fld('p-naissance', 'Date de naissance', p.naissance, { type: 'date' }) + fld('p-adresse', 'Adresse', p.adresse) +
-      fld('p-cp', 'Code postal', p.codePostal, { attrs: 'inputmode="numeric" maxlength="5"' }) + fld('p-ville', 'Ville', p.ville) +
-      fld('p-email', 'E-mail', p.email, { type: 'email' }) + fld('p-tel', 'Téléphone', p.telephone, { type: 'tel' }) +
-      sel('p-lien', 'Lien avec l\'enfant', p.lien, [['', '—'], ['pere', 'Père'], ['mere', 'Mère']]) +
-      sel('p-vivents', 'Les deux parents vivent avec l\'enfant', p.vivents, [['', '—'], ['oui', 'Oui'], ['non', 'Non']]) +
+  // x : préfixe 'p' (parent employeur) ou 'q' (second parent, sans autoremplissage) — spec 04, D2/D3.
+  function parentForm(p, withNanny, x) {
+    p = p || {}; x = x || 'p';
+    var q = x === 'q', off = q ? 'autocomplete="off"' : '';
+    return '<div class="grid">' + fld(x + '-nom', 'Nom', p.nom, { req: !q, attrs: q ? off : 'autocomplete="family-name"' }) + fld(x + '-prenom', 'Prénom', p.prenom, { req: !q, attrs: q ? off : 'autocomplete="given-name"' }) +
+      fld(x + '-naissance', 'Date de naissance', p.naissance, { type: 'date', attrs: off }) + fld(x + '-adresse', 'Adresse', p.adresse, { attrs: off }) +
+      fld(x + '-cp', 'Code postal', p.codePostal, { attrs: 'inputmode="numeric" maxlength="5" ' + off }) + fld(x + '-ville', 'Ville', p.ville, { attrs: off }) +
+      fld(x + '-email', 'E-mail', p.email, { type: 'email', attrs: off }) + fld(x + '-tel', 'Téléphone', p.telephone, { type: 'tel', attrs: off }) +
+      sel(x + '-lien', 'Lien avec l\'enfant', p.lien, [['', '—'], ['pere', 'Père'], ['mere', 'Mère']]) +
+      (q ? '' : sel('p-vivents', 'Les deux parents vivent avec l\'enfant', p.vivents, [['', '—'], ['oui', 'Oui'], ['non', 'Non']])) +
       (withNanny ? fld('p-nanny', "Nom de l'assistante maternelle (affiché sur les récapitulatifs)", p.nannyName, { attrs: 'maxlength="80" autocomplete="off"' }) : '') + '</div>';
   }
-  function readParent() {
-    return { id: 'main', nom: val('p-nom'), prenom: val('p-prenom'), naissance: val('p-naissance'), adresse: val('p-adresse'),
-      codePostal: val('p-cp'), ville: val('p-ville'), email: val('p-email'), telephone: val('p-tel'), lien: val('p-lien'), vivents: val('p-vivents'), nannyName: $('p-nanny') ? val('p-nanny') : ((P && P.nannyName) || '') };
+  function readParent(x) {
+    x = x || 'p';
+    var o = { nom: val(x + '-nom'), prenom: val(x + '-prenom'), naissance: val(x + '-naissance'), adresse: val(x + '-adresse'),
+      codePostal: val(x + '-cp'), ville: val(x + '-ville'), email: val(x + '-email'), telephone: val(x + '-tel'), lien: val(x + '-lien') };
+    if (x === 'q') return o;
+    return Object.assign({ id: 'main' }, o, { vivents: val('p-vivents'), nannyName: $('p-nanny') ? val('p-nanny') : ((P && P.nannyName) || '') });
   }
+  var withP2 = function (p, q) { var o = Object.assign({}, p); if (q && !E.parent2Empty(q)) o.parent2 = q; else delete o.parent2; return o; };
   function childForm(c) {
     c = c || {};
     return '<div class="grid">' + fld('c-nom', 'Nom de l\'enfant', c.nom, { req: 1 }) + fld('c-prenom', 'Prénom de l\'enfant', c.prenom, { req: 1 }) +
@@ -123,7 +129,11 @@
     return !first;
   }
   var prefix = function (pre, errs) { var o = {}; Object.keys(errs).forEach(function (k) { o[pre + k] = errs[k]; }); return o; };
-  function parentErrors(p) { var e = E.validateProfile(p, today()), o = {}; var m = { codePostal: 'p-cp', telephone: 'p-tel' }; Object.keys(e).forEach(function (k) { o[m[k] || 'p-' + k] = e[k]; }); return o; }
+  function parentErrors(p, x) {
+    x = x || 'p';
+    var e = x === 'q' ? E.validateParent2(p, today()) : E.validateProfile(p, today()), o = {}, m = { codePostal: x + '-cp', telephone: x + '-tel' };
+    Object.keys(e).forEach(function (k) { o[m[k] || x + '-' + k] = e[k]; }); return o;
+  }
   function childErrors(c) { return prefix('c-', E.validateChild(c, today())); }
   function contractErrors(k) {
     var e = E.validateContract(k), m = { start: 'k-start', taux: 'k-taux', indemnite: 'k-indem', hpd: 'k-hpd', hsup: 'k-hsup', enfantsCharge: 'k-enf' }, o = {};
@@ -141,30 +151,46 @@
     }
   }
 
-  /* ---------- onboarding (F0) ---------- */
-  function onboarding() {
-    var step = 0, dp = P || {}, dc = CH || {}, dk = C || {
+  /* ---------- onboarding (F0) : étapes manquantes seulement (spec 04, FR-P2-12) ---------- */
+  function onboarding(steps) {
+    steps = steps || E.missingSteps(P, CH, C, today());
+    var o = $('onb');
+    if (!steps.length) { o.hidden = true; go('mois'); return; }
+    var step = 0, last = steps.length - 1, dp = P || {}, dq = (P && P.parent2) || {}, dc = CH || {}, dk = C || {
       start: legacy && legacy.start || '', taux: legacy && legacy.rate || 5.5, indemnite: legacy && legacy.indem != null ? legacy.indem : 7,
       hpd: legacy && legacy.hpd || 9, hsup: legacy && legacy.hsup != null ? legacy.hsup : 2, enfantsCharge: 0 };
-    var o = $('onb'); o.hidden = false;
-    var titles = ['Ton profil (parent employeur)', "L'enfant gardé", 'Le contrat'];
+    o.hidden = false;
+    var titles = { parent: 'Ton profil (parent employeur)', parent2: 'Second parent', child: "L'enfant gardé", contract: 'Le contrat' };
+    function form(s) {
+      if (s === 'parent') return parentForm(dp);
+      if (s === 'child') return childForm(dc);
+      if (s === 'contract') return contractForm(dk);
+      if (!dq.lien && dp.lien) dq = Object.assign({}, dq, { lien: dp.lien === 'pere' ? 'mere' : 'pere' });
+      return '<p class="hint" style="margin-top:0">Facultatif. Pour information : la déclaration reste faite par le parent employeur.</p>' + parentForm(dq, false, 'q') +
+        '<div class="bar">' + (dp.adresse ? '<button type="button" id="q-same">Même adresse que le parent 1</button>' : '') + '<button type="button" id="q-skip">Pas de second parent</button></div>';
+    }
     function draw() {
+      var s = steps[step];
       o.innerHTML = '<div class="wrap"><h1>Bienvenue</h1><p class="sub">Renseigne ces informations une seule fois. Elles restent sur ce téléphone.</p>' +
-        '<div class="steps">' + [0, 1, 2].map(function (i) { return '<i class="' + (i <= step ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
-        '<section class="panel"><h2>Étape ' + (step + 1) + ' sur 3 — ' + titles[step] + '</h2>' +
-        (step === 0 ? parentForm(dp) : step === 1 ? childForm(dc) : contractForm(dk)) + '</section>' +
-        '<div class="pager"><button type="button" id="o-prev"' + (step ? '' : ' hidden') + '>Retour</button><button type="button" class="primary" id="o-next">' + (step === 2 ? 'Terminer' : 'Suivant') + '</button></div></div>';
+        '<div class="steps">' + steps.map(function (x, i) { return '<i class="' + (i <= step ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
+        '<section class="panel"><h2>Étape ' + (step + 1) + ' sur ' + steps.length + ' — ' + titles[s] + '</h2>' + form(s) + '</section>' +
+        '<div class="pager"><button type="button" id="o-prev"' + (step ? '' : ' hidden') + '>Retour</button><button type="button" class="primary" id="o-next">' + (step === last ? 'Terminer' : 'Suivant') + '</button></div></div>';
       $('o-prev').onclick = function () { keep(); step--; draw(); };
       $('o-next').onclick = next;
+      if ($('q-skip')) $('q-skip').onclick = function () { dq = {}; showErrors({}); advance(); };
+      if ($('q-same')) $('q-same').onclick = function () { $('q-adresse').value = dp.adresse || ''; $('q-cp').value = dp.codePostal || ''; $('q-ville').value = dp.ville || ''; };
     }
-    function keep() { if (step === 0) dp = readParent(); else if (step === 1) dc = readChild(); else dk = readContract(); }
+    function keep() { var s = steps[step]; if (s === 'parent') dp = readParent(); else if (s === 'parent2') dq = readParent('q'); else if (s === 'child') dc = readChild(); else dk = readContract(); }
     async function next() {
       keep();
-      var errs = step === 0 ? parentErrors(dp) : step === 1 ? childErrors(dc) : contractErrors(dk);
+      var s = steps[step], errs = s === 'parent' ? parentErrors(dp) : s === 'parent2' ? parentErrors(dq, 'q') : s === 'child' ? childErrors(dc) : contractErrors(dk);
       if (!showErrors(errs)) return;
-      if (step < 2) { step++; draw(); return; }
+      advance();
+    }
+    async function advance() {
+      if (step < last) { step++; draw(); return; }
       try {
-        await saveProfileData(dp, Object.assign({}, dc, { id: EID }), Object.assign({}, dk, { id: CID }));
+        await saveProfileData(steps.indexOf('parent') >= 0 ? withP2(dp, dq) : P, Object.assign({}, dc, { id: EID }), Object.assign({}, dk, { id: CID }));
         await saveSettings({ createdAt: ST.createdAt || today(), onboardingDone: true });
       } catch (e) { warnDB(e); }
       o.hidden = true; go('mois');
@@ -496,6 +522,8 @@
     var lb = ST.lastBackupAt ? 'Dernière sauvegarde : ' + fmtDate(ST.lastBackupAt.slice(0, 10)) : 'Aucune sauvegarde effectuée.';
     $('screen').innerHTML = '<div class="stack"><header><h1>Réglages</h1></header>' +
       '<section class="panel"><h2>Profil du parent</h2>' + parentForm(P, true) + '<div class="bar"><button type="button" class="primary" id="sv-p">Enregistrer</button></div></section>' +
+      '<section class="panel"><h2>Second parent</h2>' + parentForm(P && P.parent2, false, 'q') + '<div class="bar" id="q-zone"><button type="button" class="primary" id="sv-q">Enregistrer</button>' +
+      (P && P.parent2 ? '<button type="button" class="danger" id="rm-q">Retirer le second parent</button>' : '') + '</div></section>' +
       '<section class="panel"><h2>Enfant</h2>' + childForm(CH) + '<div class="bar"><button type="button" class="primary" id="sv-c">Enregistrer</button></div></section>' +
       '<section class="panel"><h2>Contrat et tarifs</h2>' + contractForm(C) + '<div class="bar"><button type="button" class="primary" id="sv-k">Enregistrer</button></div>' +
       '<p class="hint">Les mois déjà enregistrés gardent leurs tarifs ; les autres utilisent les nouveaux.</p></section>' +
@@ -506,7 +534,7 @@
       '<section class="panel"><h2>Sauvegarde et restauration</h2><p class="hint" style="margin-top:0" id="bk-info">' + lb + '</p><div class="bar"><button type="button" class="primary" id="bk-exp">Exporter (JSON)</button><button type="button" id="bk-imp">Importer…</button></div>' +
       '<input type="file" id="bk-file" accept="application/json,.json" hidden><div id="bk-prev" class="stack" style="margin-top:12px"></div><p class="ok" id="bk-msg" role="status"></p></section>' +
       '<section class="panel"><h2>Stockage et confidentialité</h2><p class="hint" id="persist-info" style="margin-top:0">Stockage persistant : …</p><div class="bar"><button type="button" id="priv-open" aria-expanded="false" aria-controls="privacy">Confidentialité</button></div>' +
-      '<div id="privacy" hidden><p>Toutes tes données (profil, enfant, contrat, jours, paiements) sont enregistrées uniquement sur cet appareil. Aucune donnée ne quitte jamais ton appareil : aucun compte, aucun serveur, aucune statistique, aucun suivi. L\'appli fonctionne hors ligne.</p><p>Seules tes sauvegardes JSON exportées et le message que tu choisis de partager sortent de l\'appli, à ta demande.</p><p>Outil de calcul indicatif, pas un avis juridique.</p></div></section>' +
+      '<div id="privacy" hidden><p>Toutes tes données (profil, enfant, contrat, jours, paiements) sont enregistrées uniquement sur cet appareil. Aucune donnée ne quitte jamais ton appareil : aucun compte, aucun serveur, aucune statistique, aucun suivi. L\'appli fonctionne hors ligne.</p><p>Seules tes sauvegardes JSON exportées et le message que tu choisis de partager sortent de l\'appli, à ta demande.</p><p>Le second parent figure dans la sauvegarde JSON, jamais dans les messages ni les récapitulatifs partagés.</p><p>Outil de calcul indicatif, pas un avis juridique.</p></div></section>' +
       '<section class="panel"><h2>Zone sensible</h2><div id="del-zone"><button type="button" class="danger" id="del-ask">Tout supprimer</button></div></section>' +
       '<p class="hint">Paie Assmat <span id="app-version">' + Platform.APP_VERSION + '</span> — outil de calcul indicatif, pas un avis juridique.</p></div>';
     $('priv-open').onclick = function () { var p = $('privacy'); p.hidden = !p.hidden; this.setAttribute('aria-expanded', String(!p.hidden)); };
@@ -516,13 +544,20 @@
       if (r.supported && r.persisted === false) Platform.requestPersistence().then(function (ok) { var e2 = $('persist-info'); if (ok && e2) e2.textContent = 'Stockage persistant : oui'; });
     });
     var saveP = async function (which) {
-      var p = readParent(), c = readChild(), k = readContract();
-      var errs = which === 'p' ? parentErrors(p) : which === 'c' ? childErrors(c) : contractErrors(k);
+      var p = readParent(), q = readParent('q'), c = readChild(), k = readContract();
+      var errs = which === 'p' ? parentErrors(p) : which === 'q' ? parentErrors(q, 'q') : which === 'c' ? childErrors(c) : contractErrors(k);
       if (!showErrors(errs)) return;
-      await saveProfileData(which === 'p' ? p : P, which === 'c' ? Object.assign({}, c, { id: EID }) : CH, which === 'k' ? k : C);
+      var prof = which === 'p' ? withP2(p, P && P.parent2) : which === 'q' ? withP2(P || { id: 'main' }, q) : P;
+      await saveProfileData(prof, which === 'c' ? Object.assign({}, c, { id: EID }) : CH, which === 'k' ? k : C);
+      if (which === 'q') sReglages();
       $('bk-msg').textContent = 'Enregistré.'; setTimeout(function () { var m = $('bk-msg'); if (m) m.textContent = ''; }, 2500);
     };
-    $('sv-p').onclick = function () { saveP('p'); }; $('sv-c').onclick = function () { saveP('c'); }; $('sv-k').onclick = function () { saveP('k'); };
+    $('sv-p').onclick = function () { saveP('p'); }; $('sv-q').onclick = function () { saveP('q'); }; $('sv-c').onclick = function () { saveP('c'); }; $('sv-k').onclick = function () { saveP('k'); };
+    if ($('rm-q')) $('rm-q').onclick = function () {
+      $('q-zone').innerHTML = '<p class="alert bad">Retirer le second parent ? Ses informations seront supprimées de ce téléphone.</p><button type="button" class="danger" id="rm-q-yes">Oui, retirer</button><button type="button" id="rm-q-no">Annuler</button>';
+      $('rm-q-no').onclick = sReglages;
+      $('rm-q-yes').onclick = async function () { await saveProfileData(withP2(P, null), CH, C); sReglages(); $('bk-msg').textContent = 'Second parent retiré.'; };
+    };
     $('o-acq').onchange = function () { saveSettings({ acqMode: $('o-acq').value }); };
     $('o-share').onchange = function () { saveSettings({ shareChild: $('o-share').checked }); };
 
@@ -567,7 +602,7 @@
     box.innerHTML = '<div class="alert good">Sauvegarde valide' + (p.exportedAt ? ' du ' + fmtDate(p.exportedAt.slice(0, 10)) : '') + ' : ' + p.counts.days + ' jour(s), ' + p.counts.months + ' mois, ' + p.counts.payments + ' paiement(s).</div>' +
       '<div class="bar"><button type="button" class="primary" id="im-merge">Fusionner avec mes données</button><button type="button" class="danger" id="im-replace">Remplacer mes données</button><button type="button" id="im-cancel">Annuler</button></div>';
     var run = async function (m) {
-      try { await DB.restore(p.data, m); await loadAll(); await saveSettings({ migrated: true }); box.innerHTML = ''; msg.textContent = 'Import terminé (' + (m === 'merge' ? 'fusion' : 'remplacement') + ').'; if (!C) { onboarding(); } else if ($('restore-first')) { go('mois'); } }
+      try { await DB.restore(p.data, m); await loadAll(); await saveSettings({ migrated: true }); box.innerHTML = ''; msg.textContent = 'Import terminé (' + (m === 'merge' ? 'fusion' : 'remplacement') + ').'; var ms = E.missingSteps(P, CH, C, today()); if (ms.length) { onboarding(ms); } else if ($('restore-first')) { go('mois'); } }
       catch (e) { msg.textContent = "Échec de l'import."; }
     };
     $('im-merge').onclick = function () { run('merge'); }; $('im-replace').onclick = function () { run('replace'); };
@@ -592,7 +627,8 @@
     try { await DB.open(); dbOK = true; await loadAll(); await migrateLegacy(); await loadAll(); if (!C && !legacy) legacy = await DB.get('state', 'main') || null; }
     catch (e) { dbOK = false; }
     var t = new Date(); if (!C) { S.year = t.getFullYear(); S.month = t.getMonth() + 1; } else { S.year = t.getFullYear(); S.month = t.getMonth() + 1; }
-    if (!C && !legacy && Platform.prefs.get('lastBackupAt')) restoreFirst(); else if (!C) onboarding(); else go('mois');
+    var miss = E.missingSteps(P, CH, C, today());
+    if (!P && !CH && !C && !legacy && Platform.prefs.get('lastBackupAt')) restoreFirst(); else if (miss.length) onboarding(miss); else go('mois');
     Platform.registerServiceWorker(function (apply) {
       var b = $('banner'); if (!b || !b.hidden) return; b.hidden = false;
       b.innerHTML = 'Nouvelle version disponible. <button type="button" id="upd">Mettre à jour</button>';
