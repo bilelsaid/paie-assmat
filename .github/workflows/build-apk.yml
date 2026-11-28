@@ -2,6 +2,9 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+# Lecture seule par défaut ; seul le job release écrit (spec 07, NFR-R1-3).
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -63,3 +66,34 @@ jobs:
         with:
           name: paie-assmat-apk-appgallery
           path: app/build/outputs/apk/release/app-release.apk
+      - name: Transmettre l'APK signé au job release (clé réelle uniquement)
+        if: env.SIGNING == 'real'
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-release
+          path: app/build/outputs/apk/release/app-release.apk
+          retention-days: 1
+  # Release GitHub sur étiquette vX.Y.Z : APK signé téléchargeable sans connexion (spec 07, FR-R1-1 à 6).
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk-release
+      - name: Vérifier la version, calculer l'empreinte, publier la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="$(node scripts/release-prep.js "$GITHUB_REF_NAME")"
+          mv app-release.apk paie-assmat.apk
+          sha256sum paie-assmat.apk > paie-assmat.apk.sha256
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "Paie Assmat $V" \
+            --notes-file notes.md "paie-assmat.apk#Paie Assmat $V (Android)" paie-assmat.apk.sha256
