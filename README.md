@@ -22,6 +22,9 @@ mais sont supprimées si tu désinstalles l'appli ou si tu effaces ses données.
 
 Documentation et spécifications : voir [`docs/`](docs/README.md). Toutes les fonctionnalités et leur statut : [`docs/specs/SPEC.md`](docs/specs/SPEC.md).
 
+## Version 1.8.0 — ambiance « petite enfance »
+Bandeau pêche en tête de chaque écran et de l'assistant, titres de section et onglet actif en terre cuite, badges « brouillon » pêche, formes rondes (cartes 16 px, champs et cases 12 px, boutons en pilule), boutons principaux en bleu plus doux (`#3A62A8`). Trois illustrations SVG locales (assistant, états vides, sauvegarde), décoratives, masquées à l'impression et pré-cachées hors ligne. Montants inchangés (texte foncé), couleur de marque inchangée (`#1F3864`), récapitulatifs PDF et image inchangés. Spec [`docs/specs/06-ambiance-petite-enfance.md`](docs/specs/06-ambiance-petite-enfance.md). Tests : `tests/palette.test.js` (TC1-TC8), e2e `node tests/e2e/charte.e2e.js`.
+
 ## Version 1.7.0 — charte de couleurs « bleu nuit et pastels chauds »
 Nouvelle palette, en clair et en sombre (spec [`docs/specs/05-charte-couleurs.md`](docs/specs/05-charte-couleurs.md)) : fond crème, bleu nuit inchangé pour les montants et les actions, calendrier en pastels (jaune doux, abricot, bleu ciel, rose poudré, sable pour l'absence). Toutes les paires de couleurs respectent WCAG 2.2 AA (texte ≥ 4,5:1, bordures et cases ≥ 3:1). Corrige le bouton « validé » et le contour de focus en mode sombre, ainsi que les bordures et cases trop pâles. Icône Android et manifeste web alignés. Récapitulatifs PDF et image inchangés (niveaux de gris). Aucun changement de données. Tests : `tests/palette.test.js` (TC1-TC6), e2e `node tests/e2e/charte.e2e.js`.
 
