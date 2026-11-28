@@ -4,7 +4,7 @@
 
 **[`SPEC.md`](specs/SPEC.md) suit toutes les fonctionnalités et leur statut**, une ligne chacune, avec le lien vers sa spec détaillée. C'est le fichier à enrichir à chaque nouvelle spec.
 
-Specs détaillées : [01 Évolutions F0 à F12](specs/01-evolutions-F0-F12.md) · [02 Multiplateforme](specs/02-multiplateforme.md) · [03 F6, F10, F12](specs/03-F6-F10-F12.md) · [04 Second parent](specs/04-second-parent.md) (préfixe `P2` dans les tests) · [05 Charte de couleurs](specs/05-charte-couleurs.md) (préfixe `C1`).
+Specs détaillées : [01 Évolutions F0 à F12](specs/01-evolutions-F0-F12.md) · [02 Multiplateforme](specs/02-multiplateforme.md) · [03 F6, F10, F12](specs/03-F6-F10-F12.md) · [04 Second parent](specs/04-second-parent.md) (préfixe `P2` dans les tests) · [05 Charte de couleurs](specs/05-charte-couleurs.md) (préfixe `C1`) · [06 Ambiance petite enfance](specs/06-ambiance-petite-enfance.md) (préfixe `C2`).
 
 Les specs 01 à 03 sont des exports du 1er novembre 2026 des documents d'origine (liens en tête de chaque fichier). **La copie du dépôt est la référence** : toute évolution de spec se fait par PR, avec le code correspondant.
 

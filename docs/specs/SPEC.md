@@ -26,6 +26,7 @@ Mis à jour le 2026-11-28 · `main` = v1.7.0
 | M3 | App iOS (Capacitor) | Livré | 1.3.0 | [02](02-multiplateforme.md) | Code livré ; build Xcode, TestFlight et appareil non vérifiés |
 | P2 | Second parent ; ne redemander que ce qui manque | Livré | 1.6.0 | [04](04-second-parent.md) | Non vérifié sur appareil |
 | C1 | Charte de couleurs « bleu nuit et pastels chauds » (clair et sombre) | Livré | 1.7.0 | [05](05-charte-couleurs.md) | Test auprès des parents et appareil non faits |
+| C2 | Ambiance « petite enfance » : bandeau, accent pêche, formes rondes, illustrations | En cours | — | [06](06-ambiance-petite-enfance.md) | Branche `feature/ambiance-petite-enfance` |
 | A1 | Garde alternée avec deux employeurs | À étudier | — | — | Question ouverte de [04](04-second-parent.md) ; règles CAF à vérifier |
 
 ## Chantiers techniques (sans spec détaillée)
