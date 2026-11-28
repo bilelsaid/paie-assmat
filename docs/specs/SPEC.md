@@ -25,6 +25,7 @@ Mis à jour le 2026-11-28 · `main` = v1.6.0
 | M2 | APK signé pour AppGallery (Huawei) | Livré | 1.3.0 | [02](02-multiplateforme.md) | Non essayé sur téléphone Huawei ; publication en attente du compte |
 | M3 | App iOS (Capacitor) | Livré | 1.3.0 | [02](02-multiplateforme.md) | Code livré ; build Xcode, TestFlight et appareil non vérifiés |
 | P2 | Second parent ; ne redemander que ce qui manque | Livré | 1.6.0 | [04](04-second-parent.md) | Non vérifié sur appareil |
+| C1 | Charte de couleurs « bleu nuit et pastels chauds » (clair et sombre) | Spécifié | — | [document](https://claude.ai/artifact/1wXQoWY3Bf1TMk3C3Aqzvr) | Copiée en `05-charte-couleurs.md` au début du développement ; [étude](https://claude.ai/artifact/R39CCQYEqAE6bfpfZAkpTp) |
 | A1 | Garde alternée avec deux employeurs | À étudier | — | — | Question ouverte de [04](04-second-parent.md) ; règles CAF à vérifier |
 
 ## Chantiers techniques (sans spec détaillée)
