@@ -2,7 +2,7 @@
    VERSION doit rester égale à APP_VERSION de platform.js (vérifié par tests/platform.test.js). */
 var VERSION = '1.7.0';
 var CACHE = 'paie-assmat-' + VERSION;
-var FILES = ['./', 'index.html', 'style.css', 'engine.js', 'recap.js', 'db.js', 'platform.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+var FILES = ['./', 'index.html', 'style.css', 'engine.js', 'recap.js', 'db.js', 'platform.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'illu-bienvenue.svg', 'illu-vide.svg', 'illu-sauvegarde.svg'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }));
