@@ -106,7 +106,7 @@ Un champ nouveau et facultatif apporté par une mise à jour, comme `parent2`, n
 | NFR-5 | Compatibilité des sauvegardes | `schemaVersion` reste 2 ; 100 % des fixtures d'export existantes s'importent |
 | NFR-6 | Même comportement sur les trois cibles | Web PWA, Android WebView, iOS Capacitor, sans code spécifique à une plateforme |
 
-NFR-7 (poids ajouté) supprimée le 2026-11-27 : seul le budget global NFR-X-2 (< 110 Ko, test TR1) s'applique ; 106,6 Ko en 1.6.0.
+NFR-7 (poids ajouté) supprimée le 2026-11-27 : seul le budget global NFR-X-2 (test TR1) s'applique ; 106,6 Ko en 1.6.0 (budget alors de 110 Ko, 140 Ko depuis la 2.0.0).
 
 **NFR-8 Ne jamais redemander une donnée enregistrée (règle générale, toutes versions).** Une donnée déjà sauvegardée n'est redemandée que dans trois cas :
 
