@@ -5,16 +5,28 @@ Appli Android de calcul de la paie mensuelle d'une assistante maternelle (Pajemp
 Appli WebView : calcul de la paie d'une assistante maternelle (jours ouvrés, CPO, salaire, entretien),
 historique des mois enregistrés dans une base locale (IndexedDB) sur le téléphone, partage via la feuille de partage Android.
 
-## Obtenir l'APK sans rien installer (GitHub)
-1. Crée un dépôt GitHub privé, puis envoie tout le contenu de ce dossier (y compris le dossier `.github`).
-2. Onglet **Actions** → workflow **Build APK** (il démarre tout seul à l'envoi, ou bouton « Run workflow »).
-3. Quand il est vert, ouvre l'exécution → **Artifacts** → télécharge `paie-assmat-apk` (zip contenant `app-debug.apk`).
+## Installer ou mettre à jour sur le téléphone
+Lien fixe vers la dernière version, sans compte GitHub (à ouvrir dans le navigateur du téléphone) :
+**https://github.com/bilelsaid/paie-assmat/releases/latest/download/paie-assmat.apk**
+
+1. Avant une mise à jour : dans l'appli, Réglages → Sauvegarde et restauration → **Exporter (JSON)**, et garde le fichier.
+2. Ouvre le lien ci-dessus et télécharge `paie-assmat.apk` (APK signé avec la clé du projet ; empreinte SHA-256 et notes de version sur la [page des Releases](https://github.com/bilelsaid/paie-assmat/releases)).
+3. Ouvre le fichier, autorise « Installer des applications inconnues » pour l'appli qui l'a ouvert (Chrome ou Mes fichiers), puis installe. Si le téléphone refuse la mise à jour (ancienne version signée autrement), désinstalle-la, installe, puis Réglages → **Importer…** ta sauvegarde.
+
+## Publier une version (mainteneur)
+Après la fusion dans `main` (section `## Version X.Y.Z` présente ci-dessous, version identique dans `platform.js` et `build.gradle`), pousse l'étiquette depuis ton poste :
+
+```
+git tag v1.8.0
+git push origin v1.8.0
+```
+
+La CI (Build APK) teste, construit l'APK signé, puis crée la Release « Paie Assmat X.Y.Z » avec `paie-assmat.apk` et son empreinte. Elle refuse de publier si l'étiquette ne correspond pas à la version, sans la clé de signature réelle, ou si la Release existe déjà. Spec : [`docs/specs/07-release-github.md`](docs/specs/07-release-github.md).
+
+Les APK de chaque build restent aussi dans les **Artifacts** des Actions (connexion GitHub requise, sur ordinateur).
 
 ## Ou avec Android Studio
 Ouvre ce dossier, laisse Gradle se synchroniser, puis **Build → Build APK(s)**. Le fichier est dans `app/build/outputs/apk/debug/`.
-
-## Installer sur le S23 Ultra
-Copie `app-debug.apk` sur le téléphone, ouvre-le, autorise « Installer des applications inconnues » pour l'application qui l'a ouvert (Mes fichiers ou Chrome), puis installe.
 
 ## Données
 Stockées dans les données de l'appli (IndexedDB). Elles restent sur le téléphone, survivent à la fermeture de l'appli,
