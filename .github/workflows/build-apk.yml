@@ -21,7 +21,7 @@ jobs:
         run: |
           npm ci
           npm audit --omit=dev --audit-level=high
-          node --test test/
+          node --test test/*.test.js
   build:
     needs: test
     runs-on: ubuntu-latest

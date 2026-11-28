@@ -14,7 +14,7 @@ Node.js 22 ou plus, PostgreSQL. Dépendances : `argon2` (empreintes), `pg` (base
 
 ```
 npm ci
-node --test test/          # tests sur PostgreSQL embarqué (PGlite), sans installation
+node --test test/*.test.js   # tests sur PostgreSQL embarqué (PGlite), sans installation
 DATABASE_URL=postgres://… WEB_BASE=https://app.<domaine> SMTP_URL=smtps://… MAIL_FROM="Paie Assmat <no-reply@<domaine>>" npm start
 ```
 
