@@ -119,3 +119,11 @@ test('Coffre Android : le pont expose secretSave, secretLoad, secretClear (Keyst
   const plat = read('platform.js');
   assert.ok(/secretSave/.test(plat) && /P\.secret/.test(plat));
 });
+
+test('Activation cohérente : adresse d\'API ⇔ permission INTERNET Android ; sans adresse, aucune permission réseau (spec 02 FR-8)', () => {
+  const win = {}; win.window = win; vm.createContext(win); vm.runInContext(read('config.js'), win);
+  const manifest = fs.readFileSync(path.join(__dirname, '..', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
+  const internet = /android\.permission\.INTERNET/.test(manifest);
+  if (win.PAIE_CONFIG.apiBase) assert.ok(internet, 'comptes activés : ajouter <uses-permission android:name="android.permission.INTERNET"/>');
+  else assert.ok(!internet, 'comptes désactivés : pas de permission réseau');
+});

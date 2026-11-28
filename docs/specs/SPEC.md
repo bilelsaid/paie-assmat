@@ -2,7 +2,7 @@
 
 Suivi de toutes les fonctionnalités et de leur statut. Le détail de chaque fonctionnalité (besoins, exigences, tests, décisions) est dans sa spec détaillée, dans ce dossier.
 
-Mis à jour le 2026-11-28 · `main` = v1.8.0
+Mis à jour le 2026-11-28 · `main` = v2.0.0
 
 ## Fonctionnalités
 
@@ -29,7 +29,7 @@ Mis à jour le 2026-11-28 · `main` = v1.8.0
 | C2 | Ambiance « petite enfance » : bandeau, accent pêche, formes rondes, illustrations | Livré | 1.8.0 | [06](06-ambiance-petite-enfance.md) | Test auprès des parents et appareil non faits |
 | R1 | APK téléchargeable par une Release GitHub (lien fixe, sans connexion) | Livré | CI (appli 1.8.0) | [07](07-release-github.md) | Première Release à publier après fusion : étiquette `v1.8.0` |
 | A1 | Garde alternée avec deux employeurs | À étudier | — | — | Question ouverte de [04](04-second-parent.md) ; règles CAF à vérifier |
-| U1 | Comptes : inscription, connexion, dossier chiffré synchronisé | En cours | — | [08](08-comptes-utilisateurs.md) | Phase 1 (comptes, 2.0.0) en construction ; phases 2 et 3 à suivre ; Q2 et Q6 à trancher avant publication |
+| U1 | Comptes : inscription, connexion, dossier chiffré synchronisé | Partiel | 2.0.0 | [08](08-comptes-utilisateurs.md) | Phase 1 livrée, désactivée tant que Q2 et Q6 ne sont pas tranchées ; phases 2 (synchro chiffrée) et 3 à faire |
 
 ## Chantiers techniques (sans spec détaillée)
 

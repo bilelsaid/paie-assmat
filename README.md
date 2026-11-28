@@ -17,8 +17,8 @@ Lien fixe vers la dernière version, sans compte GitHub (à ouvrir dans le navig
 Après la fusion dans `main` (section `## Version X.Y.Z` présente ci-dessous, version identique dans `platform.js` et `build.gradle`), pousse l'étiquette depuis ton poste :
 
 ```
-git tag v1.8.0
-git push origin v1.8.0
+git tag v2.0.0
+git push origin v2.0.0
 ```
 
 La CI (Build APK) teste, construit l'APK signé, puis crée la Release « Paie Assmat X.Y.Z » avec `paie-assmat.apk` et son empreinte. Elle refuse de publier si l'étiquette ne correspond pas à la version, sans la clé de signature réelle, ou si la Release existe déjà. Spec : [`docs/specs/07-release-github.md`](docs/specs/07-release-github.md).
@@ -33,6 +33,11 @@ Stockées dans les données de l'appli (IndexedDB). Elles restent sur le télép
 mais sont supprimées si tu désinstalles l'appli ou si tu effaces ses données.
 
 Documentation et spécifications : voir [`docs/`](docs/README.md). Toutes les fonctionnalités et leur statut : [`docs/specs/SPEC.md`](docs/specs/SPEC.md).
+
+## Version 2.0.0 — comptes (phase 1), désactivés par défaut
+Inscription par e-mail avec lien d'activation (24 h, une seule fois), choix du mot de passe sur deux champs avec « Afficher » sur chacun, connexion avec « Rester connecté », mot de passe oublié (lien 1 h), Réglages → Compte (changer le mot de passe, se déconnecter de tous les appareils, supprimer le compte) et page web « supprimer mon compte ». À la première connexion, l'assistant reprend l'e-mail du compte ; un parent qui a déjà ses données ne ressaisit rien. « Continuer sans compte » garde le fonctionnement actuel. Le mot de passe ne quitte jamais l'appareil : l'appli en dérive une clé de connexion (PBKDF2-SHA256, 600 000 itérations) et le serveur n'en garde que l'empreinte Argon2id. Nouvelle API dans [`server/`](server/README.md) (Node.js, PostgreSQL). Spec [`docs/specs/08-comptes-utilisateurs.md`](docs/specs/08-comptes-utilisateurs.md). Tests : `node --test tests/*.test.js`, `cd server && npm ci && node --test test/`, e2e `node tests/e2e/account.e2e.js`.
+
+**Désactivé tant que `apiBase` est vide dans `config.js`** : l'appli se comporte alors comme la 1.8.0, sans permission ni appel réseau. Pour activer : domaine, hébergeur et service d'e-mail dans l'UE (Q2), mentions légales (Q6), puis `apiBase`, `connect-src` de la CSP et permission `INTERNET` Android ensemble (vérifié par `tests/account.test.js`). **Non vérifié ici** : coffre Keystore sur appareil, iOS (« Rester connecté » absent tant que le greffon Trousseau n'est pas choisi, Q4), liens d'activation ouverts dans l'appli (App Links, après Q2).
 
 ## Version 1.8.0 — ambiance « petite enfance »
 Bandeau pêche en tête de chaque écran et de l'assistant, titres de section et onglet actif en terre cuite, badges « brouillon » pêche, formes rondes (cartes 16 px, champs et cases 12 px, boutons en pilule), boutons principaux en bleu plus doux (`#3A62A8`). Trois illustrations SVG locales (assistant, états vides, sauvegarde), décoratives, masquées à l'impression et pré-cachées hors ligne. Montants inchangés (texte foncé), couleur de marque inchangée (`#1F3864`), récapitulatifs PDF et image inchangés. Spec [`docs/specs/06-ambiance-petite-enfance.md`](docs/specs/06-ambiance-petite-enfance.md). Tests : `tests/palette.test.js` (TC1-TC8), e2e `node tests/e2e/charte.e2e.js`.
