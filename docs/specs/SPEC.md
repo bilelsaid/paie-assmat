@@ -27,6 +27,7 @@ Mis à jour le 2026-11-28 · `main` = v1.8.0
 | P2 | Second parent ; ne redemander que ce qui manque | Livré | 1.6.0 | [04](04-second-parent.md) | Non vérifié sur appareil |
 | C1 | Charte de couleurs « bleu nuit et pastels chauds » (clair et sombre) | Livré | 1.7.0 | [05](05-charte-couleurs.md) | Test auprès des parents et appareil non faits |
 | C2 | Ambiance « petite enfance » : bandeau, accent pêche, formes rondes, illustrations | Livré | 1.8.0 | [06](06-ambiance-petite-enfance.md) | Test auprès des parents et appareil non faits |
+| R1 | APK téléchargeable par une Release GitHub (lien fixe, sans connexion) | Livré | CI (appli 1.8.0) | [07](07-release-github.md) | Première Release à publier après fusion : étiquette `v1.8.0` |
 | A1 | Garde alternée avec deux employeurs | À étudier | — | — | Question ouverte de [04](04-second-parent.md) ; règles CAF à vérifier |
 
 ## Chantiers techniques (sans spec détaillée)
