@@ -10,6 +10,8 @@
   var cap = function (m) { return m[0].toUpperCase() + m.slice(1); };
   var fmtDate = function (s) { return s ? s.split('-').reverse().join('/') : ''; };
   var today = function () { return iso(new Date()); };
+  // Illustration décorative locale (spec 06, FR-C2-7) : ignorée des lecteurs d'écran, masquée à l'impression.
+  var illu = function (n) { return '<img class="illu" src="illu-' + n + '.svg" alt="" aria-hidden="true">'; };
 
   var CID = 'c1', EID = 'e1';
   var P = null, CH = null, C = null, ST = { id: 'main' };
@@ -171,7 +173,7 @@
     }
     function draw() {
       var s = steps[step];
-      o.innerHTML = '<div class="wrap"><h1>Bienvenue</h1><p class="sub">Renseigne ces informations une seule fois. Elles restent sur ce téléphone.</p>' +
+      o.innerHTML = '<div class="wrap"><header>' + illu('bienvenue') + '<h1>Bienvenue</h1><p class="sub">Renseigne ces informations une seule fois. Elles restent sur ce téléphone.</p></header>' +
         '<div class="steps">' + steps.map(function (x, i) { return '<i class="' + (i <= step ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
         '<section class="panel"><h2>Étape ' + (step + 1) + ' sur ' + steps.length + ' — ' + titles[s] + '</h2>' + form(s) + '</section>' +
         '<div class="pager"><button type="button" id="o-prev"' + (step ? '' : ' hidden') + '>Retour</button><button type="button" class="primary" id="o-next">' + (step === last ? 'Terminer' : 'Suivant') + '</button></div></div>';
@@ -348,7 +350,7 @@
   async function hist() {
     var box = $('hist'); if (!box) return;
     var list = Object.keys(S.months).map(function (k) { return S.months[k]; }).sort(function (a, b) { return a.key < b.key ? 1 : -1; });
-    if (!list.length) { box.innerHTML = '<p class="empty">Aucun mois enregistré pour le moment.</p>'; return; }
+    if (!list.length) { box.innerHTML = illu('vide') + '<p class="empty">Aucun mois enregistré pour le moment.</p>'; return; }
     box.innerHTML = '';
     list.forEach(function (m) {
       var d = document.createElement('div'); d.className = 'hrow';
@@ -414,7 +416,7 @@
       '<div class="meter" aria-label="Droits utilisés"><i class="' + (L.status === 'depassement' ? 'bad' : L.status === 'alerte' ? 'warn' : '') + '" style="width:' + pct + '%"></i></div>' +
       '<section class="panel"><h2>Périodes de congés</h2>' + (L.periods.length ? '<div class="hist">' + L.periods.map(function (p) {
         return '<div class="hrow"><span>' + fmtDate(p.from) + (p.to !== p.from ? ' → ' + fmtDate(p.to) : '') + '</span><b>' + p.n + ' j ouvrables</b></div>';
-      }).join('') + '</div>' : '<p class="empty">Aucun congé sur cette période.</p>') +
+      }).join('') + '</div>' : illu('vide') + '<p class="empty">Aucun congé sur cette période.</p>') +
       '<div class="row" style="margin-top:14px"><label for="lv-from">Ajouter à partir du<input id="lv-from" type="date"></label><label for="lv-n">Jours ouvrés<input id="lv-n" type="number" min="1" max="60" value="1" inputmode="numeric"></label><button type="button" class="primary" id="lv-add">Ajouter</button></div></section>' +
       '<section class="panel"><h2>Correction manuelle</h2><div class="row"><label for="lv-corr">Ajustement des droits (jours, + ou −)<input id="lv-corr" type="number" step="1" value="' + corr + '" inputmode="numeric"></label><button type="button" id="lv-save">Enregistrer</button></div>' +
       '<p class="hint">Sert à caler le décompte sur le relevé officiel (arrondis, accord particulier). Le mode de calcul se règle dans Réglages. Information indicative : ce n\'est pas un avis juridique.</p></section></div>';
@@ -446,7 +448,7 @@
       return '<div class="hrow"><div class="meta"><span>' + fmtDate(p.date) + ' — ' + (m ? cap(MONTHS[m.month - 1]) + ' ' + m.year : esc(p.monthKey)) + '</span><small>' + (p.kind === 'regularisation' ? 'Régularisation' : 'Versement') + (p.note ? ' · ' + esc(p.note) : '') + '</small></div><b>' + eur(p.amount) + '</b><div class="btns"><button type="button" data-delp="' + p.id + '">Supprimer</button></div></div>';
     }).join('');
     $('screen').innerHTML = '<div class="stack"><header><h1>Paiements</h1><p class="sub">Suivi de ce qui est dû, versé, et des régularisations pour chaque mois enregistré.</p></header>' +
-      (months.length ? '<div class="tbl">' + list + '</div>' : '<p class="empty">Enregistre d\'abord un mois (écran Mois ou À saisir) pour suivre son paiement.</p>') +
+      (months.length ? '<div class="tbl">' + list + '</div>' : illu('vide') + '<p class="empty">Enregistre d\'abord un mois (écran Mois ou À saisir) pour suivre son paiement.</p>') +
       (months.length ? '<section class="panel"><h2>Saisir un versement</h2><div class="grid"><label for="pa-m">Mois<select id="pa-m">' + months.map(function (m) { return '<option value="' + m.key + '"' + (m.key === pf.key ? ' selected' : '') + '>' + cap(MONTHS[m.month - 1]) + ' ' + m.year + '</option>'; }).join('') + '</select></label>' +
         fld('pa-d', 'Date du versement', pf.date || today(), { type: 'date' }) + fld('pa-a', 'Montant (€)', pf.amt != null ? pf.amt : '', { attrs: 'inputmode="decimal"' }) +
         sel('pa-k', 'Type', pf.kind || 'versement', [['versement', 'Versement'], ['regularisation', 'Régularisation']]) + fld('pa-n', 'Note', '') + '</div><div class="bar"><button type="button" class="primary" id="pa-add">Enregistrer</button></div></section>' : '') +
@@ -498,7 +500,7 @@
         '<div class="v">' + eur(r.total) + '</div><div class="l">versé ' + eur(r.paid) + ' · écart ' + eur(r.ecart) + '</div></div><span class="badge ' + (r.ecart > 0.004 ? 'warn' : r.ecart < -0.004 ? 'bad' : 'ok') + '">' + (r.ecart > 0.004 ? 'À verser' : r.ecart < -0.004 ? 'Trop-perçu' : 'Réglé') + '</span></button>';
     }).join('');
     var body = y.recorded === 0
-      ? '<p class="hint" id="y-empty">Aucun mois enregistré en ' + y.year + '. Enregistre un mois depuis l\'écran Mois.</p>'
+      ? illu('vide') + '<p class="hint" id="y-empty">Aucun mois enregistré en ' + y.year + '. Enregistre un mois depuis l\'écran Mois.</p>'
       : '<div class="tbl" id="y-rows"><div class="th">Mois de ' + y.year + '</div>' + rowsHtml + '</div>' +
         '<div class="tbl" id="y-tot"><div class="th">Total ' + y.year + '</div>' +
         row('Jours mensualisés', y.totals.mensu + ' j') + row('Heures', fmtN(y.totals.heures, 1) + ' h') + row('Salaire net', eur(y.totals.salaire)) +
@@ -531,7 +533,7 @@
       sel('o-acq', 'Calcul des congés acquis', ST.acqMode === '4sem' ? '4sem' : 'prorata', [['prorata', 'Au prorata des jours (2,5 j par mois)'], ['4sem', 'Par période de 4 semaines complète']]) +
       '<label class="chk"><input type="checkbox" id="o-share"' + (ST.shareChild ? ' checked' : '') + '> Mettre le prénom de l\'enfant dans le message partagé</label>' +
       '<p class="hint" style="margin:0">L\'adresse et les dates de naissance ne sont jamais partagées.</p></div></section>' +
-      '<section class="panel"><h2>Sauvegarde et restauration</h2><p class="hint" style="margin-top:0" id="bk-info">' + lb + '</p><div class="bar"><button type="button" class="primary" id="bk-exp">Exporter (JSON)</button><button type="button" id="bk-imp">Importer…</button></div>' +
+      '<section class="panel"><h2>Sauvegarde et restauration</h2>' + illu('sauvegarde') + '<p class="hint" style="margin-top:0" id="bk-info">' + lb + '</p><div class="bar"><button type="button" class="primary" id="bk-exp">Exporter (JSON)</button><button type="button" id="bk-imp">Importer…</button></div>' +
       '<input type="file" id="bk-file" accept="application/json,.json" hidden><div id="bk-prev" class="stack" style="margin-top:12px"></div><p class="ok" id="bk-msg" role="status"></p></section>' +
       '<section class="panel"><h2>Stockage et confidentialité</h2><p class="hint" id="persist-info" style="margin-top:0">Stockage persistant : …</p><div class="bar"><button type="button" id="priv-open" aria-expanded="false" aria-controls="privacy">Confidentialité</button></div>' +
       '<div id="privacy" hidden><p>Toutes tes données (profil, enfant, contrat, jours, paiements) sont enregistrées uniquement sur cet appareil. Aucune donnée ne quitte jamais ton appareil : aucun compte, aucun serveur, aucune statistique, aucun suivi. L\'appli fonctionne hors ligne.</p><p>Seules tes sauvegardes JSON exportées et le message que tu choisis de partager sortent de l\'appli, à ta demande.</p><p>Le second parent figure dans la sauvegarde JSON, jamais dans les messages ni les récapitulatifs partagés.</p><p>Outil de calcul indicatif, pas un avis juridique.</p></div></section>' +
