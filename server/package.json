@@ -1,0 +1,22 @@
+{
+  "name": "paie-assmat-server",
+  "version": "2.0.0",
+  "private": true,
+  "description": "API des comptes Paie Assmat (spec docs/specs/08-comptes-utilisateurs.md).",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "argon2": "0.45.2",
+    "nodemailer": "10.6.1",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1"
+  }
+}
