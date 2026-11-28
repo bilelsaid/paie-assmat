@@ -67,6 +67,15 @@
 
   if (IOS) { P.files.exportJSON = IOS.files.exportJSON; P.files.exportBlob = IOS.files.exportBlob; P.share = IOS.share; }
 
+  // Coffre pour « Rester connecté » (spec 08, FR-U1-8) : Android = Keystore via le pont. iOS : greffon Trousseau à choisir (Q4), absent ici.
+  // Web : pas de coffre, le jeton reste dans un cookie HttpOnly posé par l'API (config webCookie).
+  P.secret = A && A.secretSave ? {
+    available: true,
+    save: function (k, v) { return Promise.resolve(A.secretSave(k, v)); },
+    load: function (k) { return Promise.resolve(A.secretLoad(k) || null); },
+    clear: function (k) { return Promise.resolve(A.secretClear(k)); }
+  } : null;
+
   P.canPrint = P.target === 'web';
 
   // Service worker (web uniquement). onUpdate(apply) est appelé quand une nouvelle version est prête.

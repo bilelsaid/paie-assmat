@@ -147,3 +147,8 @@ button:focus-visible,.day:focus-visible,a:focus-visible,select:focus-visible,inp
   body{background:#fff;color:#000}
   .mois-grid{display:block}
 }
+/* Comptes (spec 08) : champ mot de passe avec bouton Afficher / Masquer, bouton-lien. */
+.pwf{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:end}
+.pwf .err{grid-column:1/-1}
+.pwf .show{min-width:92px}
+button.link{background:none;border:0;padding:4px 2px;min-height:24px;color:var(--accent);text-decoration:underline;font-weight:600;border-radius:4px}

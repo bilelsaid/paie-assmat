@@ -22,7 +22,7 @@ async function setup(over) {
   const mailer = memoryMailer();
   const clock = { t: Date.parse('2026-12-01T10:00:00Z') };
   const app = createApp(Object.assign({ db, mailer, now: () => new Date(clock.t),
-    config: { webBase: 'https://app.exemple.test', allowedOrigins: ['https://app.exemple.test', 'https://appassets.androidplatform.net'], webOrigin: 'https://app.exemple.test', trustProxy: true } }, over));
+    config: { webBase: 'https://app.exemple.test', allowedOrigins: ['https://app.exemple.test', 'https://app.local'], webOrigin: 'https://app.exemple.test', trustProxy: true } }, over));
   const srv = http.createServer(app.handler);
   await new Promise(r => srv.listen(0, r));
   const base = 'http://127.0.0.1:' + srv.address().port + '/v1';
@@ -84,6 +84,11 @@ test('TU2 FR-U1-4 / NFR-U1-8 : lien d\'activation à usage unique, 24 h, le nouv
   await s.call('POST', '/signup', { email: 'a@exemple.fr' }); await s.app.idle();
   const t2 = s.link('a@exemple.fr');
   assert.notEqual(t1, t2);
+  assert.equal((await s.call('POST', '/token-info', { token: t1, kind: 'activate' })).status, 410, 'ancien lien sans information');
+  const info = await s.call('POST', '/token-info', { token: t2, kind: 'activate' });
+  assert.equal(info.status, 200); assert.equal(info.json.email, 'a@exemple.fr');
+  assert.equal((await s.call('POST', '/token-info', { token: t2, kind: 'reset' })).status, 410, 'le type de lien compte');
+  assert.equal((await s.call('POST', '/token-info', { token: t2, kind: 'access' })).status, 400);
   assert.equal((await s.call('POST', '/activate', { token: t1, authKey: key() })).status, 410, 'ancien lien annulé');
   assert.equal((await s.call('POST', '/activate', { token: t2, authKey: key() })).status, 204);
   assert.equal((await s.call('POST', '/activate', { token: t2, authKey: key() })).status, 410, 'lien déjà utilisé');

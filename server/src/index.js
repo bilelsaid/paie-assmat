@@ -3,7 +3,7 @@
    DATABASE_URL     postgres://… (PostgreSQL hébergé dans l'UE)
    PORT             port d'écoute (défaut 8080), derrière un proxy HTTPS de l'hébergeur (NFR-U1-9)
    WEB_BASE         adresse de l'appli web qui ouvre les liens (ex. https://app.<domaine>) — obligatoire
-   ALLOWED_ORIGINS  origines autorisées, séparées par des virgules (appli web, https://appassets.androidplatform.net, capacitor://localhost)
+   ALLOWED_ORIGINS  origines autorisées, séparées par des virgules (appli web, https://app.local pour Android, capacitor://localhost pour iOS)
    WEB_ORIGIN       origine de l'appli web pour le cookie « Rester connecté » (même domaine que l'API, Q3) ; vide = pas de cookie
    TRUST_PROXY      1 si l'hébergeur ajoute X-Forwarded-For
    MAIL             smtp (défaut) ou log (développement uniquement)

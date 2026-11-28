@@ -117,6 +117,14 @@ function createApp(opts) {
       return [202, { message: MSG.signup }];
     },
 
+    // Écran ouvert par un lien : l'appli a besoin de l'e-mail pour dériver la clé de connexion (D2), sans le mettre dans l'URL.
+    'POST /token-info': async (req, body) => {
+      if (['activate', 'reset', 'delete'].indexOf(body.kind) < 0) throw bad();
+      const t = await findToken(body.token, body.kind);
+      if (!usable(t) || (body.kind === 'activate' && t.status !== 'pending')) throw gone();
+      return [200, { email: t.email }];
+    },
+
     // FR-U1-4, FR-U1-5 : lien à usage unique, 24 h ; le compte devient actif avec l'empreinte de la clé de connexion.
     'POST /activate': async (req, body, ip) => {
       const authKey = checkKey(body.authKey);
