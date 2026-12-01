@@ -98,6 +98,18 @@ const norm = (s) => s.replace(/[  ]/g, ' ');
   ok(await p.locator('#fer-np').count() === 0 && /1 083,50 € × 13 h ÷ 209 h = 67,39 €/.test(t), 'FR-F5-13 : absence autorisée, le 25 reste payé');
   ok((await p.evaluate(() => DB.all('days'))).some(d => d.date === '2026-12-24' && d.auth === true), 'FR-F5-13 : autorisation enregistrée');
 
+  // FR-F5-14 (2.2.0) : congés au-delà des droits acquis non payés, sauf anticipation accordée (onglet Congés)
+  await goMonth(2026, 10); await p.click('#mode-cp'); await p.fill('#leave-from', '2026-10-19'); await p.fill('#leave-n', '5'); await p.click('#leave-add');
+  t = await pay();
+  ok(/Congés au-delà des droits \(non payés\)\s*23\/10\/2026/.test(t) && /1 083,50 € × 27 h ÷ 200 h/.test(t), 'FR-F5-14 : le 23 octobre, 5e jour de congé pour 4 acquis, est déduit (9 h + 18 h d\'ancienne saisie)');
+  await p.clock.setFixedTime(new Date('2026-10-30T10:00:00'));
+  await p.click('[data-tab=conges]'); await p.waitForSelector('#lv-ex');
+  ok(await p.isChecked('#lv-ant0'), 'FR-F5-14 : « non payés » par défaut');
+  await p.check('#lv-ant1'); await p.waitForSelector('#lv-ant1:checked');
+  ok((await p.evaluate(() => DB.all('leave_years'))).some(l => l.key === 'c1|2026' && l.anticip === true), 'FR-F5-14 : anticipation enregistrée pour la période 2026-2027');
+  await p.click('[data-tab=mois]'); await p.waitForSelector('#cal'); await goMonth(2026, 10);
+  ok(await p.locator('#cp-np').count() === 0 && /1 083,50 € × 18 h ÷ 200 h/.test(await pay()), 'FR-F5-14 : anticipation accordée, le congé n\'est plus déduit (reste l\'ancienne saisie)');
+
   // TF13 / NFR-F5-5 : 320 px
   await p.setViewportSize({ width: 320, height: 700 }); await goMonth(2026, 12); await p.click('#mode-h'); await day(2).click();
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'NFR-F5-5 : 320 px sans défilement horizontal');

@@ -17,8 +17,8 @@ Lien fixe vers la dernière version, sans compte GitHub (à ouvrir dans le navig
 Après la fusion dans `main` (section `## Version X.Y.Z` présente ci-dessous, version identique dans `platform.js` et `build.gradle`), pousse l'étiquette depuis ton poste :
 
 ```
-git tag v2.1.1
-git push origin v2.1.1
+git tag v2.2.0
+git push origin v2.2.0
 ```
 
 La CI (Build APK) teste, construit l'APK signé, puis crée la Release « Paie Assmat X.Y.Z » avec `paie-assmat.apk` et son empreinte. Elle refuse de publier si l'étiquette ne correspond pas à la version, sans la clé de signature réelle, ou si la Release existe déjà. Spec : [`docs/specs/07-release-github.md`](docs/specs/07-release-github.md).
@@ -33,6 +33,9 @@ Stockées dans les données de l'appli (IndexedDB). Elles restent sur le télép
 mais sont supprimées si tu désinstalles l'appli ou si tu effaces ses données.
 
 Documentation et spécifications : voir [`docs/`](docs/README.md). Toutes les fonctionnalités et leur statut : [`docs/specs/SPEC.md`](docs/specs/SPEC.md).
+
+## Version 2.2.0 — congés pris au-delà des droits acquis (F5, art. 109-1)
+Le salaire reste versé pendant les congés payés « sous réserve des droits acquis » (convention collective IDCC 3239, art. 109-1). Un jour de congé pris au-delà des droits acquis à sa date n'est donc plus payé par défaut : ses heures s'ajoutent à la déduction de l'article 111, et le détail du calcul affiche « Congés au-delà des droits (non payés) » (exemple : contrat commencé le 7 septembre 2026, congés du 19 au 23 octobre, le 23 est le 5e jour pour 4 acquis : 1 083,50 € × 9 h ÷ 200 h = 48,76 €). Dans l'onglet **Congés**, en cas de dépassement, on peut indiquer pour la période de référence que les congés ont été **pris par anticipation, avec accord écrit** : ils restent alors payés. Les droits suivent le même calcul que l'onglet Congés (mode d'acquisition, enfants à charge, correction manuelle). **À savoir** : des congés déjà posés au-delà des droits font baisser le montant des mois non enregistrés ; les mois enregistrés gardent le leur. Spec [`docs/specs/09-absences-heures.md`](docs/specs/09-absences-heures.md), FR-F5-14. Tests TF18 et TF19 (`tests/absences.test.js`), e2e `node tests/e2e/absences.e2e.js`.
 
 ## Version 2.1.1 — condition de paiement des jours fériés (F5, art. 47-2)
 Un jour férié chômé reste payé si l'assistante maternelle a travaillé le dernier jour de travail avant et le premier après, sauf absence autorisée à l'avance (convention collective IDCC 3239, socle commun, art. 47-2) ; le 1er mai est toujours payé (art. 47-1). Le panneau d'absence a une case **Absence autorisée à l'avance** (cochée par défaut pour un congé sans solde, décochée pour une absence de l'assistante maternelle). Sinon, les heures du férié s'ajoutent à la déduction de l'article 111 et le détail du calcul affiche « Fériés non payés (art. 47-2) » (exemple : absence non autorisée le 24 décembre 2026, 1 083,50 € × 18 h ÷ 209 h = 93,32 €). Seule une absence d'une journée entière compte ; un congé payé ou une absence de l'enfant ne font pas perdre le férié. Spec [`docs/specs/09-absences-heures.md`](docs/specs/09-absences-heures.md), FR-F5-13. Tests TF15 à TF17 (`tests/absences.test.js`), e2e `node tests/e2e/absences.e2e.js`.

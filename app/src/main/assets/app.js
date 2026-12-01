@@ -20,10 +20,15 @@
   var S = { year: 2026, month: 10, cp: new Set(), abs: new Set(), absH: {}, unp: {}, months: {}, payments: [], leave: {} };
   var tab = 'mois', mode = 'cp', msgEdited = false;
 
+  function leaveCtx() {
+    var periods = {};
+    Object.keys(S.leave).forEach(function (k) { var l = S.leave[k]; if (l.contractId === CID) periods[k.split('|')[1]] = { correction: l.correction || 0, anticip: !!l.anticip }; });
+    return { mode: ST.acqMode === '4sem' ? '4sem' : 'prorata', enfants: (C && C.enfantsCharge) || 0, periods: periods };
+  }
   var mk = function () { return CID + '|' + S.year + '-' + pad(S.month); };
   var view = function () {
     return { year: S.year, month: S.month, rate: C.taux, indem: C.indemnite, hpd: C.hpd, hsup: C.hsup, start: C.start,
-      unpaid: S.unp[mk()] || 0, cp: S.cp, abs: S.abs, absH: S.absH };
+      unpaid: S.unp[mk()] || 0, cp: S.cp, abs: S.abs, absH: S.absH, leave: leaveCtx() };
   };
 
   /* ---------- chargement / persistance ---------- */
@@ -532,6 +537,7 @@
     $('pay').innerHTML = '<div class="th">Calcul de la paie du mois</div>' + row('Taux horaire net', eur(V.rate)) + row('Heures par jour', fmtN(V.hpd, 1)) + row('Heures en plus par mois', fmtN(V.hsup, 1)) +
       row("Indemnité d'entretien (€/jour)", eur(V.indem)) + row('Salaire mensualisé', fmtH(r.hMens) + ' h × ' + eur(V.rate) + ' = ' + eur(r.sMens)) +
       row('Heures prévues du mois', fmtH(r.hPrevues) + ' h') + row("Heures d'absence non payées", fmtH(r.hAbs) + ' h') +
+      (r.cpNonPayes.length ? row('Congés au-delà des droits (non payés)', '<span id="cp-np">' + r.cpNonPayes.map(fmtDate).join(', ') + '</span>') : '') +
       (r.feriesNonPayes.length ? row('Fériés non payés (art. 47-2)', '<span id="fer-np">' + r.feriesNonPayes.map(fmtDate).join(', ') + '</span>') : '') +
       row('Déduction (art. 111)', '<span id="ded">' + (r.hAbs ? eur(r.sMens) + ' × ' + fmtH(r.hAbs) + ' h ÷ ' + fmtH(r.hPrevues) + ' h = ' + eur(r.deduction) : eur(0)) + '</span>') +
       row('Salaire net', eur(r.salaire)) + row("Jours d'activité (Pajemploi)", r.mensu) + row('Heures normales (Pajemploi)', fmtH(r.heures)) + row("Indemnité d'entretien", eur(r.entretien)) + row('TOTAL À VERSER', eur(r.total), 'total') +
@@ -605,6 +611,9 @@
     var pct = L.acquis > 0 ? Math.min(100, Math.round((L.pris + L.poses) / L.acquis * 100)) : (L.pris + L.poses ? 100 : 0);
     var alertHtml = L.status === 'depassement' ? '<div class="alert bad" role="alert">Dépassement : ' + L.depassement + ' jour(s) pris en plus des droits acquis — congés par anticipation, à valider avec l\'accord de l\'assistante maternelle et du contrat.</div>'
       : L.status === 'alerte' ? '<div class="alert warn" role="alert">Attention : plus de 80 % des droits acquis sont utilisés (solde : ' + L.solde + ' j).</div>' : '<div class="alert good">Droits suffisants (solde : ' + L.solde + ' j).</div>';
+    var anti = !!(S.leave[lyKey] && S.leave[lyKey].anticip);
+    if (L.status === 'depassement') alertHtml += '<section class="panel" id="lv-ex"><h2>Jours au-delà des droits</h2><div class="stack"><label class="chk"><input type="radio" name="lv-ant" id="lv-ant0"' + (anti ? '' : ' checked') + '> Non payés : déduits du salaire du mois (art. 109-1)</label>' +
+      '<label class="chk"><input type="radio" name="lv-ant" id="lv-ant1"' + (anti ? ' checked' : '') + '> Pris par anticipation, avec accord écrit : payés</label></div></section>';
     $('screen').innerHTML = '<div class="stack"><header><h1>Droits à congés</h1><p class="sub">Période de référence : ' + fmtDate(L.refStart) + ' → ' + fmtDate(L.refEnd) + ' (jours ouvrables).</p></header>' + alertHtml +
       '<div class="tbl"><div class="th">Décompte au ' + fmtDate(iso(asOf)) + '</div>' +
       row('Acquis (' + (modeAcq === '4sem' ? 'périodes de 4 semaines' : 'au prorata') + ')', L.acquisBase + ' j') +
@@ -623,8 +632,10 @@
       for (var g = 0; n > 0 && g < 400; g++, d = E.addDays(d, 1)) { var f = E.flags(d, V); if (f.ouvre) { S.cp.add(f.k); S.abs.delete(f.k); delete S.absH[f.k]; n--; } }
       saveDays(); sConges();
     };
+    var setAnti = async function (v) { var rec = Object.assign({ correction: corr }, S.leave[lyKey], { key: lyKey, contractId: CID, anticip: v }); S.leave[lyKey] = rec; if (dbOK) await DB.put('leave_years', rec).catch(warnDB); sConges(); };
+    if ($('lv-ant0')) { $('lv-ant0').onchange = function () { setAnti(false); }; $('lv-ant1').onchange = function () { setAnti(true); }; }
     $('lv-save').onclick = async function () {
-      var c = parseInt($('lv-corr').value, 10) || 0, rec = { key: lyKey, contractId: CID, correction: c };
+      var c = parseInt($('lv-corr').value, 10) || 0, rec = Object.assign({}, S.leave[lyKey], { key: lyKey, contractId: CID, correction: c });
       S.leave[lyKey] = rec; if (dbOK) await DB.put('leave_years', rec).catch(warnDB); sConges();
     };
   }

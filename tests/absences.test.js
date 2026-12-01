@@ -130,3 +130,26 @@ test('TF17 FR-F5-13 : veille dans le mois précédent ; le 1er mai toujours pay�
   const debut = E.computeMonth(S({ year: 2026, month: 11, start: '2026-11-12' }));
   assert.deepEqual(debut.feriesNonPayes, [], 'férié avant le début du contrat : pas concerné');
 });
+
+// FR-F5-14 (2.2.0) : congé payé pris au-delà des droits acquis à sa date = non payé, sauf anticipation accordée (art. 109-1).
+const oct = ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23'];
+const leave = (o) => Object.assign({ mode: 'prorata', enfants: 0, periods: {} }, o);
+test('TF18 FR-F5-14 : le 5e jour de congé, au-delà des 4 jours acquis, est déduit', () => {
+  const r = E.computeMonth(S({ month: 10, cp: new Set(oct), leave: leave() }));
+  assert.deepEqual(r.cpNonPayes, ['2026-10-23']);
+  assert.equal(r.hPrevues, 200); assert.equal(r.hAbs, 9); assert.equal(r.deduction, 48.76); assert.equal(r.salaire, 1034.74);
+  assert.equal(r.heures, 188, 'Pajemploi : 197 − 9');
+  const sansLeave = E.computeMonth(S({ month: 10, cp: new Set(oct) }));
+  assert.equal(sansLeave.hAbs, 0, 'sans contexte de congés, aucune déduction (compatibilité)');
+});
+
+test('TF19 FR-F5-14 : anticipation accordée, droits suffisants ou correction : rien n\'est déduit', () => {
+  const anti = E.computeMonth(S({ month: 10, cp: new Set(oct), leave: leave({ periods: { 2026: { anticip: true } } }) }));
+  assert.equal(anti.hAbs, 0); assert.deepEqual(anti.cpNonPayes, []);
+  const dans = E.computeMonth(S({ month: 10, cp: new Set(oct.slice(0, 3)), leave: leave() }));
+  assert.equal(dans.hAbs, 0, '3 jours de congé dans les 4 jours acquis');
+  const corr = E.computeMonth(S({ month: 10, cp: new Set(oct), leave: leave({ periods: { 2026: { correction: 2 } } }) }));
+  assert.equal(corr.hAbs, 0, 'correction manuelle +2 jours');
+  const sam = E.computeMonth(S({ month: 10, cp: new Set(['2026-10-15', '2026-10-16', '2026-10-19', '2026-10-20']), leave: leave() }));
+  assert.deepEqual(sam.cpNonPayes, ['2026-10-20'], 'le samedi 17 consomme un droit sans être déduit ; le 20 est le 5e CPO');
+});
