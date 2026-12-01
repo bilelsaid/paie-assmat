@@ -13,7 +13,7 @@ Mis à jour le 2026-11-28 · `main` = v2.0.0
 | F2 | Écran « À saisir dans Pajemploi » | Livré | 1.1.0 | [01](01-evolutions-F0-F12.md) | — |
 | F3 | Registre des paiements et régularisations | Livré | 1.1.0 | [01](01-evolutions-F0-F12.md) | — |
 | F4 | Sauvegarde et restauration par fichier | Livré | 1.1.0 | [01](01-evolutions-F0-F12.md) | — |
-| F5 | Types d'absence et minoration officielle | Pas commencé | — | [01](01-evolutions-F0-F12.md) | — |
+| F5 | Types d'absence et minoration officielle (absences en heures, article 111) | En cours | — | [09](09-absences-heures.md) | Phase 1 : salaire mensualisé, absences en heures ; phase 2 (enfant malade, article 105) à faire |
 | F6 | Vue annuelle et cumuls | Livré | 1.4.0 | [03](03-F6-F10-F12.md) | — |
 | F7 | Tarifs datés (avenants) et mois partiels | Partiel | — | [01](01-evolutions-F0-F12.md) | Seul acquis : un mois enregistré garde son tarif |
 | F8 | Plusieurs contrats ou enfants | Pas commencé | — | [01](01-evolutions-F0-F12.md) | — |
