@@ -2,7 +2,7 @@
 
 Suivi de toutes les fonctionnalités et de leur statut. Le détail de chaque fonctionnalité (besoins, exigences, tests, décisions) est dans sa spec détaillée, dans ce dossier.
 
-Mis à jour le 2026-12-02 · `main` = v2.2.1
+Mis à jour le 2026-12-02 · `main` = v2.3.0
 
 ## Fonctionnalités
 
@@ -27,7 +27,7 @@ Mis à jour le 2026-12-02 · `main` = v2.2.1
 | P2 | Second parent ; ne redemander que ce qui manque | Livré | 1.6.0 | [04](04-second-parent.md) | Non vérifié sur appareil |
 | C1 | Charte de couleurs « bleu nuit et pastels chauds » (clair et sombre) | Livré | 1.7.0 | [05](05-charte-couleurs.md) | Test auprès des parents et appareil non faits |
 | C2 | Ambiance « petite enfance » : bandeau, accent pêche, formes rondes, illustrations | Livré | 1.8.0 | [06](06-ambiance-petite-enfance.md) | Test auprès des parents et appareil non faits |
-| C3 | Sections repliables (titre et chevron) dans les onglets Mois, Année et Réglages | En cours | — | [10](10-sections-repliables.md) | — |
+| C3 | Sections repliables (titre et chevron) dans les onglets Mois, Année et Réglages | Livré | 2.3.0 | [10](10-sections-repliables.md) | Non vérifié sur appareil |
 | R1 | APK téléchargeable par une Release GitHub (lien fixe, sans connexion) | Livré | CI (appli 1.8.0) | [07](07-release-github.md) | Première Release à publier après fusion : étiquette `v1.8.0` |
 | A1 | Garde alternée avec deux employeurs | À étudier | — | — | Question ouverte de [04](04-second-parent.md) ; règles CAF à vérifier |
 | U1 | Comptes : inscription, connexion, dossier chiffré synchronisé | Partiel | 2.0.0 | [08](08-comptes-utilisateurs.md) | Phase 1 livrée, désactivée tant que Q2 et Q6 ne sont pas tranchées ; phases 2 (synchro chiffrée) et 3 à faire |
