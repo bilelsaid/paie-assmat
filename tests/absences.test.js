@@ -94,3 +94,39 @@ test('TF11 NFR-F5-7 : sauvegarde en schéma 3, schéma 2 relu, absences en heure
   assert.ok(E.parseExport(JSON.stringify(Object.assign({}, ex, { schemaVersion: 2 }))).ok, 'schéma 2 accepté');
   assert.ok(!E.parseExport(JSON.stringify(Object.assign({}, ex, { schemaVersion: 4 }))).ok, 'schéma plus récent refusé');
 });
+
+// FR-F5-13 (2.1.1) : jour férié payé si l'assistante maternelle a travaillé le dernier jour de travail avant et le premier après,
+// sauf absence autorisée à l'avance (CCN socle commun, art. 47-2) ; le 1er mai toujours payé (art. 47-1).
+const nonAuth = { type: 'am', hours: 9, auth: false };
+test('TF15 FR-F5-13 : absence non autorisée la veille ou le lendemain, le férié est déduit', () => {
+  const veille = E.computeMonth(S({ month: 12, absH: { '2026-12-24': nonAuth } }));
+  assert.equal(veille.hAbs, 18, '24 décembre + 25 décembre'); assert.equal(veille.deduction, 93.32); assert.deepEqual(veille.feriesNonPayes, ['2026-12-25']);
+  const lendemain = E.computeMonth(S({ month: 12, absH: { '2026-12-28': nonAuth } }));
+  assert.equal(lendemain.hAbs, 18, 'premier jour de travail après le 25 : lundi 28 (week-end sauté)');
+  assert.equal(lendemain.heures, 179, 'Pajemploi : 197 − 18');
+});
+
+test('TF16 FR-F5-13 : absence autorisée, partielle, congé payé ou absence de l\'enfant, le férié reste payé', () => {
+  const cas = [
+    [{ '2026-12-24': { type: 'am', hours: 9, auth: true } }, new Set(), 9],
+    [{ '2026-12-24': { type: 'am', hours: 4, auth: false } }, new Set(), 4],
+    [{ '2026-12-24': { type: 'sans-solde', hours: 9 } }, new Set(), 9],      // congé sans solde : autorisé par défaut
+    [{ '2026-12-24': { type: 'abs', hours: 9 } }, new Set(), 0],
+    [{}, new Set(['2026-12-24']), 0]
+  ];
+  for (const [absH, cp, h] of cas) {
+    const r = E.computeMonth(S({ month: 12, absH, cp }));
+    assert.equal(r.hAbs, h, JSON.stringify(absH) + [...cp]); assert.deepEqual(r.feriesNonPayes, []);
+  }
+  const am = E.computeMonth(S({ month: 12, absH: { '2026-12-24': { type: 'am', hours: 9 } } }));
+  assert.equal(am.hAbs, 18, 'absence de l\'assistante maternelle sans précision : non autorisée');
+});
+
+test('TF17 FR-F5-13 : veille dans le mois précédent ; le 1er mai toujours payé', () => {
+  const jan = E.computeMonth(S({ year: 2027, month: 1, absH: { '2026-12-31': nonAuth } }));
+  assert.equal(jan.hPrevues, 191); assert.equal(jan.hAbs, 9, '1er janvier déduit en janvier'); assert.equal(jan.deduction, 51.05);
+  const mai = E.computeMonth(S({ year: 2026, month: 5, start: '2026-01-05', absH: { '2026-04-30': nonAuth, '2026-05-04': nonAuth } }));
+  assert.equal(mai.hAbs, 9, 'seule l\'absence du 4 mai ; le 1er mai reste payé'); assert.deepEqual(mai.feriesNonPayes, []);
+  const debut = E.computeMonth(S({ year: 2026, month: 11, start: '2026-11-12' }));
+  assert.deepEqual(debut.feriesNonPayes, [], 'férié avant le début du contrat : pas concerné');
+});

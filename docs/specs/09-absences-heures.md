@@ -1,6 +1,6 @@
 # Spec — Absences en heures et déduction officielle (F5, Paie Assmat)
 
-2026-12-01 · Bilel SAID · Copie du document d'origine [Spec — Absences en heures et déduction officielle](https://claude.ai/artifact/2uFEYeipizuXmMCnrHmamU) (révision 11), faite le 2026-12-01. Version cible : 2.1.0. **La copie du dépôt est la référence pour l'implémentation.** Préfixe des identifiants dans les tests : `F5` (ex. FR-F5-4). Questions Q1 à Q3 : défauts de la spec retenus (fériés payés sans condition, arrondi au centime le plus proche, heures en plus fixes).
+2026-12-01 · Bilel SAID · Copie du document d'origine [Spec — Absences en heures et déduction officielle](https://claude.ai/artifact/2uFEYeipizuXmMCnrHmamU) (révision 16), faite le 2026-12-01 ; FR-F5-13 et Q1 ajoutés le 2026-12-01 (version 2.1.1). Version cible : 2.1.0. **La copie du dépôt est la référence pour l'implémentation.** Préfixe des identifiants dans les tests : `F5` (ex. FR-F5-4). Questions Q1 à Q3 : défauts de la spec retenus (fériés payés sans condition, arrondi au centime le plus proche, heures en plus fixes).
 
 ## Résumé
 
@@ -107,6 +107,10 @@ La fiche DREETS écrit 123,80 € (centime tronqué) ; l'appli arrondit au centi
 - **FR-F5-10** \[N6\] Un ancien « jours non rémunérés » non nul d'un mois non enregistré devient H\_abs = jours × heures par jour, affiché « N h d'absence non datées (ancienne saisie) » avec un bouton pour les placer sur des jours ; le champ « Jours ouvrés non rémunérés » disparaît pour les mois sans ancienne saisie.
 - **FR-F5-11** \[N2\] Un jour de congé payé ou férié ne peut pas recevoir d'absence : « Ce jour est déjà un congé » ou « Jour férié ».
 - **FR-F5-12** \[N3\] Le récapitulatif PDF et image (F10) et la vue Année (F6) utilisent ces montants ; le message partagé indique « Absences non payées : 4 h (20,74 €) ».
+- **FR-F5-13** \[N3, ajouté le 2026-12-01, version 2.1.1\] Un jour férié ordinaire chômé tombant du lundi au vendredi est déduit (heures par jour ajoutées à H\_abs) quand l'assistante maternelle n'a pas travaillé le dernier jour de travail qui le précède ou le premier qui le suit, sauf absence autorisée à l'avance (convention, socle commun, art. 47-2). Le 1er mai est toujours payé (art. 47-1). « N'a pas travaillé » = absence de l'assistante maternelle ou congé sans solde sur toute la journée et non autorisée ; un congé payé, une absence de l'enfant, une absence partielle ou un jour avant le début du contrat ne font pas perdre le férié. Le panneau d'absence a une case « Absence autorisée à l'avance », cochée par défaut pour un congé sans solde, décochée pour une absence de l'assistante maternelle ; le détail du calcul liste les « Fériés non payés (art. 47-2) ».
+  - TF15 : décembre 2026, absence non autorisée d'une journée le jeudi 24 : le 25 est déduit, 18 h d'absence, 1 083,50 × 18 ÷ 209 = 93,32 €.
+  - TF16 : même absence autorisée, ou de 4 h seulement, ou un congé payé le 24 : le 25 reste payé.
+  - TF17 : absence non autorisée le jeudi 31 décembre 2026 : le 1er janvier 2027 est déduit en janvier ; absence non autorisée le jeudi 30 avril 2026 : le 1er mai reste payé.
 
 ## Exigences non fonctionnelles
 
@@ -194,7 +198,7 @@ La fiche DREETS écrit 123,80 € (centime tronqué) ; l'appli arrondit au centi
 
 | Id | Question | Proposé par défaut | Qui décide |
 | --- | --- | --- | --- |
-| Q1 | Payer les jours fériés chômés sans condition ? La convention prévoit une condition (article 47.2 du socle commun, non lu ici) | Oui, avec un réglage « férié non payé » en phase 2 si besoin | Toi, après lecture de l'article 47.2 |
+| Q1 | Tranchée le 2026-12-01 après lecture de l'article 47-2 : le férié est payé si l'assistante maternelle a travaillé le dernier jour de travail avant et le premier après, sauf absence autorisée à l'avance ; le 1er mai toujours (art. 47-1) | Appliqué en 2.1.1 : FR-F5-13 | Toi, après lecture de l'article 47.2 |
 | Q2 | Arrondi : centime le plus proche (123,81 €) ou tronqué comme la fiche (123,80 €) ? | Centime le plus proche | Toi |
 | Q3 | Les « heures en plus par mois » sont-elles fixes chaque mois ? | Oui, incluses dans le salaire mensualisé | Toi |
 | Q4 | Lecture des limites de l'article 105 (5 jours, 14 jours) | À étudier en phase 2 | Juriste ou relais petite enfance |

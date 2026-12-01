@@ -33,7 +33,7 @@
     C = (await DB.all('contracts'))[0] || null;
     ST = await DB.get('settings', 'main') || { id: 'main' };
     S.cp = new Set(); S.abs = new Set(); S.absH = {}; S.unp = {}; S.months = {};
-    (await DB.all('days')).forEach(function (d) { if (d.hours) S.absH[d.date] = { type: d.type, hours: d.hours }; else (d.type === 'abs' ? S.abs : S.cp).add(d.date); });
+    (await DB.all('days')).forEach(function (d) { if (d.hours) S.absH[d.date] = { type: d.type, hours: d.hours, auth: d.auth }; else (d.type === 'abs' ? S.abs : S.cp).add(d.date); });
     (await DB.all('months')).forEach(function (m) { if (m.contractId) { S.months[m.key] = m; S.unp[m.key] = m.unpaid || 0; } });
     S.payments = await DB.all('payments');
     S.leave = {};
@@ -45,7 +45,7 @@
     var r = [];
     S.cp.forEach(function (k) { r.push({ key: CID + '|' + k, contractId: CID, date: k, type: 'cp' }); });
     S.abs.forEach(function (k) { r.push({ key: CID + '|' + k, contractId: CID, date: k, type: 'abs' }); });
-    Object.keys(S.absH).forEach(function (k) { r.push({ key: CID + '|' + k, contractId: CID, date: k, type: S.absH[k].type, hours: S.absH[k].hours }); });
+    Object.keys(S.absH).forEach(function (k) { r.push({ key: CID + '|' + k, contractId: CID, date: k, type: S.absH[k].type, hours: S.absH[k].hours, auth: S.absH[k].auth }); });
     DB.replaceDays(r).catch(warnDB);
   }
   function saveSettings(patch) { Object.assign(ST, patch, { id: 'main' }); return dbOK ? DB.put('settings', ST).catch(warnDB) : Promise.resolve(); }
@@ -491,13 +491,15 @@
     z.innerHTML = '<h3>Absence du ' + day + ' ' + MONTHS[S.month - 1] + '</h3>' + sel('ab-t', "Type d'absence", a ? a.type : 'am', Object.keys(ABT).map(function (k) { return [k, ABT[k]]; })) +
       '<div class="bar">' + [['Journée', H], ['Matinée', H / 2], ['Après-midi', H / 2]].map(function (p) { return '<button type="button" data-h="' + p[1] + '">' + p[0] + '</button>'; }).join('') + '</div>' +
       fld('ab-h', "Heures d'absence", a ? a.hours : H, { type: 'number', attrs: 'min="0.25" max="' + H + '" step="0.25" inputmode="decimal"' }) +
+      '<label class="chk"><input type="checkbox" id="ab-auth"' + ((a && a.auth != null ? a.auth : a && a.type === 'sans-solde') ? ' checked' : '') + '> Absence autorisée à l\'avance (le jour férié voisin reste payé, art. 47-2)</label>' +
       '<div class="bar"><button type="button" class="primary" id="ab-ok">Enregistrer</button>' + (a ? '<button type="button" class="danger" id="ab-rm">Retirer</button>' : '') + '<button type="button" id="ab-x">Annuler</button></div>';
+    $('ab-t').onchange = function () { $('ab-auth').checked = this.value === 'sans-solde'; };
     z.querySelectorAll('[data-h]').forEach(function (b) { b.onclick = function () { $('ab-h').value = b.dataset.h; }; });
     var done = function () { msgEdited = false; saveDays(); updMois(); back(); };
     $('ab-ok').onclick = function () {
       var h = numv('ab-h');
       if (!showErrors(h >= 0.25 && h <= H ? {} : { 'ab-h': 'Entre 0,25 h et ' + fmtH(H) + ' h' })) return;
-      S.absH[f.k] = { type: val('ab-t'), hours: E.round2(h) }; S.abs.delete(f.k); S.cp.delete(f.k); done();
+      S.absH[f.k] = { type: val('ab-t'), hours: E.round2(h), auth: $('ab-auth').checked }; S.abs.delete(f.k); S.cp.delete(f.k); done();
     };
     if ($('ab-rm')) $('ab-rm').onclick = function () { delete S.absH[f.k]; done(); };
     $('ab-x').onclick = back;
@@ -530,6 +532,7 @@
     $('pay').innerHTML = '<div class="th">Calcul de la paie du mois</div>' + row('Taux horaire net', eur(V.rate)) + row('Heures par jour', fmtN(V.hpd, 1)) + row('Heures en plus par mois', fmtN(V.hsup, 1)) +
       row("Indemnité d'entretien (€/jour)", eur(V.indem)) + row('Salaire mensualisé', fmtH(r.hMens) + ' h × ' + eur(V.rate) + ' = ' + eur(r.sMens)) +
       row('Heures prévues du mois', fmtH(r.hPrevues) + ' h') + row("Heures d'absence non payées", fmtH(r.hAbs) + ' h') +
+      (r.feriesNonPayes.length ? row('Fériés non payés (art. 47-2)', '<span id="fer-np">' + r.feriesNonPayes.map(fmtDate).join(', ') + '</span>') : '') +
       row('Déduction (art. 111)', '<span id="ded">' + (r.hAbs ? eur(r.sMens) + ' × ' + fmtH(r.hAbs) + ' h ÷ ' + fmtH(r.hPrevues) + ' h = ' + eur(r.deduction) : eur(0)) + '</span>') +
       row('Salaire net', eur(r.salaire)) + row("Jours d'activité (Pajemploi)", r.mensu) + row('Heures normales (Pajemploi)', fmtH(r.heures)) + row("Indemnité d'entretien", eur(r.entretien)) + row('TOTAL À VERSER', eur(r.total), 'total') +
       '<div id="abs-list">' + Object.keys(S.absH).filter(function (k) { return k.indexOf(S.year + '-' + pad(S.month)) === 0; }).sort().map(function (k) { return row(fmtDate(k), ABT[S.absH[k].type] + ', ' + fmtH(S.absH[k].hours) + ' h'); }).join('') + '</div>' +

@@ -17,8 +17,8 @@ Lien fixe vers la dernière version, sans compte GitHub (à ouvrir dans le navig
 Après la fusion dans `main` (section `## Version X.Y.Z` présente ci-dessous, version identique dans `platform.js` et `build.gradle`), pousse l'étiquette depuis ton poste :
 
 ```
-git tag v2.1.0
-git push origin v2.1.0
+git tag v2.1.1
+git push origin v2.1.1
 ```
 
 La CI (Build APK) teste, construit l'APK signé, puis crée la Release « Paie Assmat X.Y.Z » avec `paie-assmat.apk` et son empreinte. Elle refuse de publier si l'étiquette ne correspond pas à la version, sans la clé de signature réelle, ou si la Release existe déjà. Spec : [`docs/specs/07-release-github.md`](docs/specs/07-release-github.md).
@@ -33,6 +33,9 @@ Stockées dans les données de l'appli (IndexedDB). Elles restent sur le télép
 mais sont supprimées si tu désinstalles l'appli ou si tu effaces ses données.
 
 Documentation et spécifications : voir [`docs/`](docs/README.md). Toutes les fonctionnalités et leur statut : [`docs/specs/SPEC.md`](docs/specs/SPEC.md).
+
+## Version 2.1.1 — condition de paiement des jours fériés (F5, art. 47-2)
+Un jour férié chômé reste payé si l'assistante maternelle a travaillé le dernier jour de travail avant et le premier après, sauf absence autorisée à l'avance (convention collective IDCC 3239, socle commun, art. 47-2) ; le 1er mai est toujours payé (art. 47-1). Le panneau d'absence a une case **Absence autorisée à l'avance** (cochée par défaut pour un congé sans solde, décochée pour une absence de l'assistante maternelle). Sinon, les heures du férié s'ajoutent à la déduction de l'article 111 et le détail du calcul affiche « Fériés non payés (art. 47-2) » (exemple : absence non autorisée le 24 décembre 2026, 1 083,50 € × 18 h ÷ 209 h = 93,32 €). Seule une absence d'une journée entière compte ; un congé payé ou une absence de l'enfant ne font pas perdre le férié. Spec [`docs/specs/09-absences-heures.md`](docs/specs/09-absences-heures.md), FR-F5-13. Tests TF15 à TF17 (`tests/absences.test.js`), e2e `node tests/e2e/absences.e2e.js`.
 
 ## Version 2.1.0 — absences en heures et salaire mensualisé (F5)
 Le salaire est désormais le salaire mensualisé de la convention collective (IDCC 3239, art. 109-1) : 5 jours × heures par jour × 52 ÷ 12, plus les heures en plus, fois le taux. Il est identique chaque mois, jours fériés et congés payés compris (contrat par défaut : 197 h × 5,50 € = 1 083,50 €). Nouveau mode **Absence en heures** dans le calendrier du mois : journée, matinée, après-midi ou nombre d'heures, avec le type (assistante maternelle ou congé sans solde, non payés ; enfant, payé). La déduction suit l'article 111 (salaire mensualisé × heures d'absence ÷ heures prévues du mois, par exemple 1 083,50 € × 4 h ÷ 209 h = 20,74 €) et s'affiche en détail. L'indemnité d'entretien se calcule par heure de présence, au moins 2,65 € par jour travaillé (art. 114-1). Écran Pajemploi, récapitulatifs et message partagé mis à jour. Corrige aussi le changement de mois qui écrasait les « jours non rémunérés ».

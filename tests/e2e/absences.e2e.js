@@ -86,6 +86,18 @@ const norm = (s) => s.replace(/[  ]/g, ' ');
   t = await pay();
   ok(await p.locator('#unp-l').isVisible() && /Heures d'absence non payées\s*18 h/.test(t), 'FR-F5-10 : 2 jours non datés = 18 h d\'absence');
 
+  // FR-F5-13 (2.1.1) : absence non autorisée la veille du 25 décembre, le férié est déduit (art. 47-2)
+  await goMonth(2026, 12); await p.click('#mode-h'); await day(24).click(); await p.waitForSelector('#ab-auth');
+  ok(!(await p.isChecked('#ab-auth')), 'FR-F5-13 : absence de l\'assistante maternelle non autorisée par défaut');
+  await p.selectOption('#ab-t', 'sans-solde'); ok(await p.isChecked('#ab-auth'), 'FR-F5-13 : congé sans solde autorisé par défaut');
+  await p.selectOption('#ab-t', 'am'); await p.click('#ab-ok');
+  t = await pay();
+  ok(/Fériés non payés \(art\. 47-2\)\s*25\/12\/2026/.test(t) && /1 083,50 € × 22 h ÷ 209 h = 114,05 €/.test(t), 'FR-F5-13 : 25 décembre déduit (4 h + 9 h + 9 h = 22 h)');
+  await day(24).click(); await p.check('#ab-auth'); await p.click('#ab-ok');
+  t = await pay();
+  ok(await p.locator('#fer-np').count() === 0 && /1 083,50 € × 13 h ÷ 209 h = 67,39 €/.test(t), 'FR-F5-13 : absence autorisée, le 25 reste payé');
+  ok((await p.evaluate(() => DB.all('days'))).some(d => d.date === '2026-12-24' && d.auth === true), 'FR-F5-13 : autorisation enregistrée');
+
   // TF13 / NFR-F5-5 : 320 px
   await p.setViewportSize({ width: 320, height: 700 }); await goMonth(2026, 12); await p.click('#mode-h'); await day(2).click();
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'NFR-F5-5 : 320 px sans défilement horizontal');

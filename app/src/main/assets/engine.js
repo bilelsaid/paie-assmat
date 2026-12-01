@@ -89,14 +89,38 @@
      art. 114-1 : entretien par heure de présence, au moins 2,65 € par jour travaillé.
      s.absH : { 'AAAA-MM-JJ': { type: 'am' | 'sans-solde' | 'abs', hours } } ; 'abs' = enfant absent (payé). */
   var ENT_MIN = 2.65;
+  /* FR-F5-13, CCN socle commun art. 47-2 : un férié ordinaire chômé n'est pas payé si l'assistante maternelle n'a pas travaillé
+     le dernier jour de travail qui le précède ou le premier qui le suit, sauf absence autorisée à l'avance ; art. 47-1 : 1er mai toujours payé.
+     « N'a pas travaillé » = absence 'am' ou 'sans-solde' d'une journée entière, non autorisée (sans solde : autorisé par défaut). */
+  function holidayLost(d, s) {
+    if (iso(d).slice(5) === '05-01') return false;
+    var absH = s.absH || {};
+    var unworked = function (k) {
+      var a = absH[k];
+      if (!a || a.type === 'abs' || s.cp.has(k) || (a.hours || 0) < s.hpd) return false;
+      return !(a.auth != null ? a.auth : a.type === 'sans-solde');
+    };
+    var near = function (step) {   // jour de travail le plus proche (lundi-vendredi, non férié) ; aucun avant le début du contrat
+      for (var i = 1, x; i <= 10; i++) {
+        x = addDays(d, step * i);
+        var k = iso(x), w = dow(x);
+        if (k < s.start) return null;
+        if (w <= 5 && !holidays(x.getFullYear())[k]) return k;
+      }
+      return null;
+    };
+    var p = near(-1), n = near(1);
+    return !!((p && unworked(p)) || (n && unworked(n)));
+  }
   function monthArt111(r, s) {
-    var absH = s.absH || {}, hpd = s.hpd, jMois = 0, hDays = 0, act = 0, ent = 0;
+    var absH = s.absH || {}, hpd = s.hpd, jMois = 0, hDays = 0, act = 0, ent = 0, lost = [];
     r.days.forEach(function (f) {
       if (f.w > 5) return;
       jMois++;
       var a = absH[f.k], h = a ? Math.min(hpd, Math.max(0, a.hours || 0)) : 0;
       if (!f.active) { hDays += hpd; return; }
       if (a && a.type !== 'abs' && !f.cp) hDays += h;
+      else if (f.hol && holidayLost(f.d, s)) { hDays += hpd; lost.push(f.k); }
       if (!f.ouvre || f.cp) return;
       var pres = f.abs ? 0 : hpd - h;
       if (pres > 0) { act++; ent += Math.max(ENT_MIN, round2(s.indem / hpd * pres)); }
@@ -111,7 +135,7 @@
     r.deduction = r.hPrevues > 0 ? round2(r.sMens * r.hAbs / r.hPrevues) : 0;
     r.salaire = Math.max(0, round2(r.sMens - r.deduction));
     r.heures = Math.max(0, round2(r.hMens - r.hAbs));
-    r.mensu = act; r.accueil = act;
+    r.mensu = act; r.accueil = act; r.feriesNonPayes = lost;
     r.entretien = round2(ent);
   }
 
