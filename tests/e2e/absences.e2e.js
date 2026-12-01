@@ -110,6 +110,18 @@ const norm = (s) => s.replace(/[  ]/g, ' ');
   await p.click('[data-tab=mois]'); await p.waitForSelector('#cal'); await goMonth(2026, 10);
   ok(await p.locator('#cp-np').count() === 0 && /1 083,50 € × 18 h ÷ 200 h/.test(await pay()), 'FR-F5-14 : anticipation accordée, le congé n\'est plus déduit (reste l\'ancienne saisie)');
 
+  // TF20 / FR-F5-15 (2.2.1) : bouton i, formule avec les chiffres du mois et lien vers la convention
+  await goMonth(2026, 11); await p.click('#mode-h'); await day(4).click(); await p.fill('#ab-h', '3'); await p.click('#ab-ok');
+  ok(await p.locator('#pay button.info').count() === 3 && await p.getAttribute('#i-hp', 'aria-expanded') === 'false' && await p.locator('#t-hp').isHidden(), 'FR-F5-15 : 3 boutons i, formules masquées');
+  ok(await p.getAttribute('#i-hp', 'aria-label') === 'Comment c\'est calculé ?', 'FR-F5-15 : nom accessible');
+  await p.click('#i-hp');
+  ok(await p.locator('#t-hp').isVisible() && await p.getAttribute('#i-hp', 'aria-expanded') === 'true' && /21 jours × 9 h \+ 2 h = 191 h/.test(norm(await p.textContent('#t-hp'))), 'FR-F5-15 : heures prévues = 21 jours × 9 h + 2 h = 191 h');
+  ok(/legifrance\.gouv\.fr/.test(await p.getAttribute('#t-hp a', 'href')) && /article 111/.test(await p.textContent('#t-hp a')), 'FR-F5-15 : lien Légifrance, article 111');
+  await p.click('#i-ded'); ok(/1 083,50 € × 3 h ÷ 191 h = 17,02 €/.test(norm(await p.textContent('#t-ded'))), 'FR-F5-15 : déduction = 1 083,50 € × 3 h ÷ 191 h = 17,02 €');
+  await p.click('#i-hn'); const hn = norm(await p.textContent('#t-hn'));
+  ok(/197 h − 3 h = 194 h/.test(hn) && /109-1/.test(hn), 'FR-F5-15 : heures normales = 197 h − 3 h = 194 h, articles 109-1 et 111');
+  await p.click('#i-hp'); ok(await p.locator('#t-hp').isHidden() && await p.locator('#t-ded').isVisible(), 'FR-F5-15 : chaque bouton bascule son seul texte');
+
   // TF13 / NFR-F5-5 : 320 px
   await p.setViewportSize({ width: 320, height: 700 }); await goMonth(2026, 12); await p.click('#mode-h'); await day(2).click();
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'NFR-F5-5 : 320 px sans défilement horizontal');
