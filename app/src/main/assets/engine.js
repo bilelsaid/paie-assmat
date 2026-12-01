@@ -112,8 +112,17 @@
     var p = near(-1), n = near(1);
     return !!((p && unworked(p)) || (n && unworked(n)));
   }
+  /* FR-F5-14, art. 109-1 : salaire versé pendant les congés « sous réserve des droits acquis ». Un jour de congé est au-delà des droits
+     quand les jours ouvrables de congé pris depuis le début de la période de référence, ce jour compris, dépassent les droits acquis à cette date
+     (même calcul que l'onglet Congés). s.leave = { mode, enfants, periods: { <année de début de période>: { correction, anticip } } }. */
+  function cpBeyond(d, s) {
+    var y = refPeriod(d).start.getFullYear(), p = (s.leave.periods || {})[y] || {};
+    if (p.anticip) return false;
+    var L = leaveRights(s, d, { mode: s.leave.mode, enfants: s.leave.enfants, correction: p.correction || 0 });
+    return L.pris > L.acquis;
+  }
   function monthArt111(r, s) {
-    var absH = s.absH || {}, hpd = s.hpd, jMois = 0, hDays = 0, act = 0, ent = 0, lost = [];
+    var absH = s.absH || {}, hpd = s.hpd, jMois = 0, hDays = 0, act = 0, ent = 0, lost = [], cpLost = [];
     r.days.forEach(function (f) {
       if (f.w > 5) return;
       jMois++;
@@ -121,6 +130,7 @@
       if (!f.active) { hDays += hpd; return; }
       if (a && a.type !== 'abs' && !f.cp) hDays += h;
       else if (f.hol && holidayLost(f.d, s)) { hDays += hpd; lost.push(f.k); }
+      else if (f.cp && s.leave && cpBeyond(f.d, s)) { hDays += hpd; cpLost.push(f.k); }
       if (!f.ouvre || f.cp) return;
       var pres = f.abs ? 0 : hpd - h;
       if (pres > 0) { act++; ent += Math.max(ENT_MIN, round2(s.indem / hpd * pres)); }
@@ -135,7 +145,7 @@
     r.deduction = r.hPrevues > 0 ? round2(r.sMens * r.hAbs / r.hPrevues) : 0;
     r.salaire = Math.max(0, round2(r.sMens - r.deduction));
     r.heures = Math.max(0, round2(r.hMens - r.hAbs));
-    r.mensu = act; r.accueil = act; r.feriesNonPayes = lost;
+    r.mensu = act; r.accueil = act; r.feriesNonPayes = lost; r.cpNonPayes = cpLost;
     r.entretien = round2(ent);
   }
 

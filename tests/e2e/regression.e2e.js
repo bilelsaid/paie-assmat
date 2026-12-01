@@ -50,12 +50,14 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process
   await pg.selectOption('#month', '10');
   const pay = await pg.textContent('#pay');
   // 2.1.0 (spec 09, D1) : calcul en direct au salaire mensualisé (197 h, 1 083,50 €) ; entretien inchangé (15 j × 7 €).
-  ok(/197\s*h × 5,50/.test(pay) && /1\s?188,50/.test(pay), 'octobre = 1 188,50 € migré depuis v1 (salaire mensualisé)');
+  // 2.2.0 (spec 09, FR-F5-14) : 7 jours de congé en octobre au début du contrat ; les 23, 26, 27, 28 et 29 dépassent les droits acquis,
+  // non payés par défaut : 1 083,50 × 45 h ÷ 200 h = 243,79 € déduits ; entretien inchangé (15 j × 7 €).
+  ok(/197\s*h × 5,50/.test(pay) && /243,79/.test(pay) && /944,71/.test(pay), 'octobre = 944,71 € migré depuis v1 (congés au-delà des droits non payés)');
   ok((await pg.textContent('#hist')).includes('septembre') , 'mois v1 migré dans l\'historique');
 
   // À saisir
   await pg.click('[data-tab=saisir]');
-  let txt = await pg.textContent('#screen'); ok(/heures normales\s*197/.test(txt) && /1\s?083,50/.test(txt) && txt.includes('105,00'), 'À saisir octobre (spec 09, D1)');
+  let txt = await pg.textContent('#screen'); ok(/heures normales\s*152/.test(txt) && /839,71/.test(txt) && txt.includes('105,00'), 'À saisir octobre (spec 09, D1 et FR-F5-14)');
   await pg.click('[data-copy=heures]'); await pg.check('[data-chk=heures]');
   await pg.click('#decl'); await pg.waitForFunction(()=>document.getElementById('st').textContent.includes('Déclaré')); ok((await pg.textContent('#st')).includes('Déclaré'), 'marqué déclaré');
   await pg.click('#pm'); txt = await pg.textContent('#screen'); // Septembre : début le 7, 4 jours avant le contrat = 36 h non travaillées (spec 09, FR-F5-5). Le mois enregistré en v1 garde 1 021 € (Paiements ci-dessous).
