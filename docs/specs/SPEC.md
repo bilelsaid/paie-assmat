@@ -2,7 +2,7 @@
 
 Suivi de toutes les fonctionnalités et de leur statut. Le détail de chaque fonctionnalité (besoins, exigences, tests, décisions) est dans sa spec détaillée, dans ce dossier.
 
-Mis à jour le 2026-12-01 · `main` = v2.1.1
+Mis à jour le 2026-12-01 · `main` = v2.2.0
 
 ## Fonctionnalités
 
@@ -13,7 +13,7 @@ Mis à jour le 2026-12-01 · `main` = v2.1.1
 | F2 | Écran « À saisir dans Pajemploi » | Livré | 1.1.0 | [01](01-evolutions-F0-F12.md) | — |
 | F3 | Registre des paiements et régularisations | Livré | 1.1.0 | [01](01-evolutions-F0-F12.md) | — |
 | F4 | Sauvegarde et restauration par fichier | Livré | 1.1.0 | [01](01-evolutions-F0-F12.md) | — |
-| F5 | Types d'absence et minoration officielle (absences en heures, article 111) | Livré | 2.1.1 | [09](09-absences-heures.md) | Phase 2 (enfant malade, article 105) à faire ; fériés selon l'art. 47-2 depuis la 2.1.1 |
+| F5 | Types d'absence et minoration officielle (absences en heures, article 111) | Livré | 2.2.0 | [09](09-absences-heures.md) | Phase 2 (enfant malade, article 105) à faire ; fériés (art. 47-2) en 2.1.1, congés au-delà des droits (art. 109-1) en 2.2.0 |
 | F6 | Vue annuelle et cumuls | Livré | 1.4.0 | [03](03-F6-F10-F12.md) | — |
 | F7 | Tarifs datés (avenants) et mois partiels | Partiel | — | [01](01-evolutions-F0-F12.md) | Seul acquis : un mois enregistré garde son tarif |
 | F8 | Plusieurs contrats ou enfants | Pas commencé | — | [01](01-evolutions-F0-F12.md) | — |
