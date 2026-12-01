@@ -13,7 +13,7 @@ test('T2 sauvegarde de référence : montants recalculés identiques aux montant
   const abs = new Set(p.data.days.filter(d => d.type === 'abs').map(d => d.date));
   assert.ok(p.data.months.length >= 2);
   p.data.months.forEach(m => {
-    const r = E.computeMonth({ year: m.year, month: m.month, rate: m.rate, indem: m.indem, hpd: m.hpd, hsup: m.hsup, start: c.start, unpaid: m.unpaid || 0, cp, abs });
+    const r = E.computeMonth({ rule: m.rule || 'jours', year: m.year, month: m.month, rate: m.rate, indem: m.indem, hpd: m.hpd, hsup: m.hsup, start: c.start, unpaid: m.unpaid || 0, cp, abs });
     assert.equal(r.mensu, m.mensu, m.key + ' mensu');
     assert.equal(r.heures, m.heures, m.key + ' heures');
     assert.equal(r.salaire, m.salaire, m.key + ' salaire');
@@ -30,9 +30,10 @@ test('T2b aller-retour export/import identique', () => {
 });
 
 // T5 (NFR-1) : poids des assets web, non compressés, borne supérieure du transfert.
-test('T5 poids des assets web < 150 Ko', () => {
+// Budget relevé de 150 à 160 Ko le 2026-12-01 pour F5 (spec 09, NFR-F5-4) : 152,9 Ko en 2.1.0.
+test('T5 poids des assets web < 160 Ko', () => {
   const total = fs.readdirSync(assets).reduce((a, f) => a + fs.statSync(path.join(assets, f)).size, 0);
-  assert.ok(total < 150 * 1024, 'total ' + total + ' octets');
+  assert.ok(total < 160 * 1024, 'total ' + total + ' octets');
 });
 
 // T12 (FR-13) : une seule version, la même partout.

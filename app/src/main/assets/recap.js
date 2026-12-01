@@ -83,15 +83,22 @@
     pays.forEach(function (p) { paid += p.amount; });
     paid = E.round2(paid);
     var absN = m.absN != null ? m.absN : (m.abs ? m.abs.length : 0), fer = countHolidays(m.year, m.month), left = E.round2(m.total - paid);
-    var sec = [];
+    var sec = [], f5 = m.rule === 'art111';   // spec 09 : salaire mensualisé et déduction de l'article 111
     sec.push({ h: 'Valeurs à déclarer (Pajemploi)', rows: [
-      ['Jours mensualisés', m.mensu + ' j'], ['Heures normales', num(m.heures, 1) + ' h'], ['Salaire net', money(m.salaire)],
+      [f5 ? "Jours d'activité" : 'Jours mensualisés', m.mensu + ' j'], ['Heures normales', num(m.heures, f5 ? 2 : 1) + ' h'], ['Salaire net', money(m.salaire)],
       ["Indemnité d'entretien", money(m.entretien)], ['Total à verser', money(m.total), true]] });
     var cong = [['Congés payés (jours ouvrés)', (m.cpOuvres || 0) + ' j'], ['Congés payés (jours ouvrables, CPO)', (m.cpo || 0) + ' j'],
       ['Jours fériés du mois', String(fer)], ["Jours d'absence de l'enfant", absN + ' j']];
-    if (m.unpaid) cong.push(['Jours ouvrés non rémunérés', m.unpaid + ' j']);
+    if (f5 && m.hAbs) cong.push(['Absences non payées', num(m.hAbs, 2) + ' h']);
+    else if (m.unpaid) cong.push(['Jours ouvrés non rémunérés', m.unpaid + ' j']);
     sec.push({ h: "Jours de congé et d'absence", rows: cong });
-    sec.push({ h: 'Détail du calcul', text: [
+    sec.push({ h: 'Détail du calcul', text: f5 ? [
+      'Salaire mensualisé = ' + num(m.hMens, 2) + ' h × ' + num(m.rate, 2) + ' €/h = ' + money(m.sMens),
+      'Déduction (art. 111) = ' + money(m.sMens) + ' × ' + num(m.hAbs, 2) + ' h ÷ ' + num(m.hPrevues, 2) + ' h = ' + money(m.deduction),
+      'Salaire net = ' + money(m.sMens) + ' − ' + money(m.deduction) + ' = ' + money(m.salaire),
+      'Entretien = ' + m.mensu + " j d'activité, par heure de présence (au moins 2,65 € par jour) = " + money(m.entretien),
+      'Total = ' + money(m.salaire) + ' + ' + money(m.entretien) + ' = ' + money(m.total),
+      'Hypothèses : contrat mensualisé sur 52 semaines, accueil du lundi au vendredi (convention collective IDCC 3239, art. 109-1, 111, 114-1).'] : [
       'Heures = ' + m.mensu + ' j × ' + num(m.hpd, 1) + ' h + ' + num(m.hsup, 1) + ' h = ' + num(m.heures, 1) + ' h',
       'Salaire net = ' + num(m.heures, 1) + ' h × ' + num(m.rate, 2) + ' €/h = ' + money(m.salaire),
       "Entretien = " + m.accueil + " j d'accueil × " + num(m.indem, 2) + ' € = ' + money(m.entretien),

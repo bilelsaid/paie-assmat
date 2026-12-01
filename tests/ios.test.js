@@ -51,7 +51,7 @@ test('I3 FR-9 : montants recalculés depuis la base iOS = montants stockés', as
   const d = await DB.dump(), c = d.contracts[0];
   const cps = new Set(d.days.filter(x => x.type === 'cp').map(x => x.date)), abs = new Set(d.days.filter(x => x.type === 'abs').map(x => x.date));
   d.months.forEach(m => {
-    const r = E.computeMonth({ year: m.year, month: m.month, rate: m.rate, indem: m.indem, hpd: m.hpd, hsup: m.hsup, start: c.start, unpaid: m.unpaid || 0, cp: cps, abs });
+    const r = E.computeMonth({ rule: m.rule || 'jours', year: m.year, month: m.month, rate: m.rate, indem: m.indem, hpd: m.hpd, hsup: m.hsup, start: c.start, unpaid: m.unpaid || 0, cp: cps, abs });
     assert.equal(r.total, m.total, m.key);
   });
 });

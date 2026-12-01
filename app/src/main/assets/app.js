@@ -5,6 +5,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var fmtEUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
   var eur = function (v) { return fmtEUR.format(v); };
+  var fmtH = function (v) { return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(v); };   // heures : 4 h, 4,5 h, 173,33 h
   var fmtN = function (v, d) { return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var cap = function (m) { return m[0].toUpperCase() + m.slice(1); };
@@ -16,13 +17,13 @@
   var CID = 'c1', EID = 'e1';
   var P = null, CH = null, C = null, ST = { id: 'main' };
   var dbOK = false, legacy = null;
-  var S = { year: 2026, month: 10, cp: new Set(), abs: new Set(), unp: {}, months: {}, payments: [], leave: {} };
+  var S = { year: 2026, month: 10, cp: new Set(), abs: new Set(), absH: {}, unp: {}, months: {}, payments: [], leave: {} };
   var tab = 'mois', mode = 'cp', msgEdited = false;
 
   var mk = function () { return CID + '|' + S.year + '-' + pad(S.month); };
   var view = function () {
     return { year: S.year, month: S.month, rate: C.taux, indem: C.indemnite, hpd: C.hpd, hsup: C.hsup, start: C.start,
-      unpaid: S.unp[mk()] || 0, cp: S.cp, abs: S.abs };
+      unpaid: S.unp[mk()] || 0, cp: S.cp, abs: S.abs, absH: S.absH };
   };
 
   /* ---------- chargement / persistance ---------- */
@@ -31,8 +32,8 @@
     CH = (await DB.all('children'))[0] || null;
     C = (await DB.all('contracts'))[0] || null;
     ST = await DB.get('settings', 'main') || { id: 'main' };
-    S.cp = new Set(); S.abs = new Set(); S.unp = {}; S.months = {};
-    (await DB.all('days')).forEach(function (d) { (d.type === 'abs' ? S.abs : S.cp).add(d.date); });
+    S.cp = new Set(); S.abs = new Set(); S.absH = {}; S.unp = {}; S.months = {};
+    (await DB.all('days')).forEach(function (d) { if (d.hours) S.absH[d.date] = { type: d.type, hours: d.hours }; else (d.type === 'abs' ? S.abs : S.cp).add(d.date); });
     (await DB.all('months')).forEach(function (m) { if (m.contractId) { S.months[m.key] = m; S.unp[m.key] = m.unpaid || 0; } });
     S.payments = await DB.all('payments');
     S.leave = {};
@@ -44,6 +45,7 @@
     var r = [];
     S.cp.forEach(function (k) { r.push({ key: CID + '|' + k, contractId: CID, date: k, type: 'cp' }); });
     S.abs.forEach(function (k) { r.push({ key: CID + '|' + k, contractId: CID, date: k, type: 'abs' }); });
+    Object.keys(S.absH).forEach(function (k) { r.push({ key: CID + '|' + k, contractId: CID, date: k, type: S.absH[k].type, hours: S.absH[k].hours }); });
     DB.replaceDays(r).catch(warnDB);
   }
   function saveSettings(patch) { Object.assign(ST, patch, { id: 'main' }); return dbOK ? DB.put('settings', ST).catch(warnDB) : Promise.resolve(); }
@@ -349,7 +351,7 @@
         if (!pw) { showErrors({ 'ac-delpw': 'Mot de passe obligatoire' }); return; }
         busy(this, async function () {
           await AC.deleteAccount(pw); Platform.prefs.set('noAccount', '');
-          if (local) { try { await DB.clearAll(); } catch (e) { warnDB(e); } P = CH = C = null; ST = { id: 'main', migrated: true }; S.cp = new Set(); S.abs = new Set(); S.unp = {}; S.months = {}; S.payments = []; S.leave = {}; await saveSettings({ migrated: true }); $('screen').innerHTML = ''; }
+          if (local) { try { await DB.clearAll(); } catch (e) { warnDB(e); } P = CH = C = null; ST = { id: 'main', migrated: true }; S.cp = new Set(); S.abs = new Set(); S.absH = {}; S.unp = {}; S.months = {}; S.payments = []; S.leave = {}; await saveSettings({ migrated: true }); $('screen').innerHTML = ''; }
           acScreen('done', { msg: 'Ton compte et ses données sur notre serveur sont supprimés.' + (local ? ' Les données de ce téléphone aussi.' : ' Tes données restent sur ce téléphone.') });
         }, 'ac-delpw');
       });
@@ -385,11 +387,11 @@
   function message(r, V) {
     var L = ['Paie assistante maternelle – ' + MONTHS[V.month - 1] + ' ' + V.year];
     if (ST.shareChild && CH) L.push('Enfant : ' + CH.prenom);
-    L.push('', 'Jours mensualisés : ' + r.mensu, 'Heures normales : ' + fmtN(r.heures, 1) + ' h × ' + fmtN(V.rate, 2) + ' €/h', 'Salaire net : ' + eur(r.salaire),
-      'Entretien : ' + r.accueil + ' j × ' + fmtN(V.indem, 2) + ' € = ' + eur(r.entretien), 'TOTAL À VERSER : ' + eur(r.total), '',
+    L.push('', 'Jours d\'activité : ' + r.mensu, 'Heures normales : ' + fmtH(r.heures) + ' h', 'Salaire mensualisé : ' + eur(r.sMens));
+    if (r.hAbs) L.push('Absences non payées : ' + fmtH(r.hAbs) + ' h (' + eur(r.deduction) + ')');
+    L.push('Salaire net : ' + eur(r.salaire), 'Entretien : ' + eur(r.entretien), 'TOTAL À VERSER : ' + eur(r.total), '',
       'Congés payés : ' + r.cpOuvres + ' j ouvrés, ' + r.cpo + ' j ouvrables (CPO)');
     if (r.feries) L.push('Jours fériés : ' + r.feries);
-    if (V.unpaid) L.push('Jours non rémunérés : ' + V.unpaid);
     return L.join('\n').replace(/[  ]/g, ' ');
   }
   async function saveMonth(opts) {
@@ -399,6 +401,8 @@
       var V = view(), r = E.computeMonth(V), pre = S.year + '-' + pad(S.month) + '-';
       rec = Object.assign({}, old || {}, { key: key, contractId: CID, year: S.year, month: S.month, rate: C.taux, indem: C.indemnite, hpd: C.hpd, hsup: C.hsup,
         unpaid: V.unpaid, cp: [...S.cp].filter(function (k) { return k.indexOf(pre) === 0; }), abs: [...S.abs].filter(function (k) { return k.indexOf(pre) === 0; }),
+        absH: Object.keys(S.absH).filter(function (k) { return k.indexOf(pre) === 0; }).map(function (k) { return Object.assign({ date: k }, S.absH[k]); }),
+        rule: r.rule, hMens: r.hMens, sMens: r.sMens, hPrevues: r.hPrevues, hAbs: r.hAbs, deduction: r.deduction,
         mensu: r.mensu, heures: r.heures, salaire: r.salaire, accueil: r.accueil, entretien: r.entretien, total: r.total, cpOuvres: r.cpOuvres, cpo: r.cpo,
         savedAt: new Date().toISOString(), status: (old && old.status) || 'brouillon', copied: (old && old.copied) || {} });
     } else rec = Object.assign({}, old);
@@ -420,13 +424,13 @@
     $('screen').innerHTML = '<div class="stack"><header><h1>Paie du mois</h1><p class="sub">Marque les congés payés : jours ouvrés, jours ouvrables (CPO) et montant à verser sont calculés. Les données restent sur ce téléphone.</p></header>' +
       '<section class="panel"><h2>Mois</h2><div class="grid"><label for="month">Mois<select id="month">' + MONTHS.map(function (m, i) { return '<option value="' + (i + 1) + '">' + cap(m) + '</option>'; }).join('') + '</select></label>' +
       '<label for="year">Année<input id="year" type="number" min="2024" max="2100" step="1" inputmode="numeric"></label>' +
-      '<label for="unpaid">Jours ouvrés non rémunérés (ce mois)<input id="unpaid" type="number" min="0" step="1" inputmode="numeric"></label></div>' +
+      '<label for="unpaid" id="unp-l">Jours non rémunérés non datés (ancienne saisie)<input id="unpaid" type="number" min="0" step="1" inputmode="numeric"></label></div>' +
       '<p class="hint" id="tarifs"></p></section>' +
-      '<div class="mois-grid"><section class="panel"><h2>Calendrier du mois</h2><div class="cal-head"><div class="seg" role="group" aria-label="Ce que le clic marque"><button type="button" id="mode-cp" aria-pressed="true">Congé payé</button><button type="button" id="mode-abs" aria-pressed="false">Enfant absent</button></div><button type="button" id="clear">Effacer le mois</button></div>' +
-      '<div class="cal" id="cal" role="group" aria-label="Jours du mois"></div>' +
+      '<div class="mois-grid"><section class="panel"><h2>Calendrier du mois</h2><div class="cal-head"><div class="seg" role="group" aria-label="Ce que le clic marque"><button type="button" id="mode-cp" aria-pressed="true">Congé payé</button><button type="button" id="mode-abs" aria-pressed="false">Enfant absent</button><button type="button" id="mode-h" aria-pressed="false">Absence en heures</button></div><button type="button" id="clear">Effacer le mois</button></div>' +
+      '<div class="cal" id="cal" role="group" aria-label="Jours du mois"></div><div id="ab" class="stack" hidden></div>' +
       '<div class="legend"><span><i style="background:var(--cp)"></i>Congé payé</span><span><i style="background:var(--sat)"></i>Samedi</span><span><i style="background:var(--sun)"></i>Dimanche</span><span><i style="background:var(--hol)"></i>Jour férié</span><span><i style="background:var(--abs)"></i>Enfant absent</span><span><i style="background:var(--surface);box-shadow:inset 0 0 0 2px var(--ink)"></i>Compté en CPO</span></div>' +
       '<div class="row" style="margin-top:14px"><label for="leave-from">Ajouter des congés à partir du<input id="leave-from" type="date"></label><label for="leave-n">Nombre de jours ouvrés<input id="leave-n" type="number" min="1" max="60" step="1" value="1" inputmode="numeric"></label><button type="button" class="primary" id="leave-add">Ajouter</button></div></section>' +
-      '<section id="result-sec"><h2 style="margin-bottom:8px">Résultat</h2><div class="cols"><div class="tbl" id="recap"></div><div class="tbl" id="pay"></div></div>' +
+      '<section id="result-sec"><h2 style="margin-bottom:8px">Résultat</h2><div id="old-rule"></div><div class="cols"><div class="tbl" id="recap"></div><div class="tbl" id="pay"></div></div>' +
       '<div class="bar"><button type="button" class="primary" id="save-month">Enregistrer ce mois</button><span class="ok" id="saved" role="status" style="margin:0"></span>' + '<button type="button" id="pdf-month">Récapitulatif PDF</button><button type="button" id="png-month">Récapitulatif image</button>' + (Platform.canPrint ? '<button type="button" id="print-month">Imprimer</button>' : '') + '</div><p class="ok" id="recap-msg" role="status"></p></section></div>' +
       '<section class="panel"><h2>Mois enregistrés</h2><div class="hist" id="hist"></div><p class="hint" id="dbnote"></p></section>' +
       '<section class="panel" id="share-panel"><h2>Partager le résultat</h2><label for="msg">Message (modifiable avant l\'envoi)<textarea id="msg"></textarea></label><div class="share"><button type="button" class="primary" id="s-native" hidden>Partager…</button><a class="wa" id="s-wa" href="#">WhatsApp</a><a id="s-tg" href="#">Telegram</a><a id="s-mail" href="#">E-mail</a><button type="button" id="s-copy">Copier le message</button></div><p class="ok" id="copied" role="status"></p></section></div>';
@@ -434,27 +438,27 @@
     $('tarifs').textContent = 'Tarifs du contrat : ' + fmtN(C.taux, 2) + ' €/h · ' + fmtN(C.indemnite, 2) + ' €/jour d\'entretien · ' + fmtN(C.hpd, 1) + ' h/jour + ' + fmtN(C.hsup, 1) + ' h/mois (modifiables dans Réglages).';
     if (!dbOK) $('dbnote').textContent = 'Base locale indisponible : les données ne seront pas conservées.';
 
-    function params() {
+    function params(u) {   // u : le champ « jours non rémunérés » vient d'être modifié (sinon il appartient encore au mois précédent)
       var m = parseInt($('month').value, 10); if (m) S.month = m;
       var y = parseInt($('year').value, 10); if (y >= 2000 && y <= 2200) S.year = y;
-      var u = parseInt($('unpaid').value, 10); S.unp[mk()] = isFinite(u) && u >= 0 ? u : 0;
+      if (u) { u = parseInt($('unpaid').value, 10); S.unp[mk()] = isFinite(u) && u >= 0 ? u : 0; }
     }
     ['month', 'year', 'unpaid'].forEach(function (id) {
-      $(id).addEventListener('input', function () { params(); msgEdited = false; updMois(); });
-      $(id).addEventListener('change', function () { var before = mk(); params(); if (mk() !== before || id !== 'unpaid') { $('unpaid').value = S.unp[mk()] || 0; $('leave-from').value = S.year + '-' + pad(S.month) + '-01'; } msgEdited = false; updMois(); });
+      $(id).addEventListener('input', function () { params(id === 'unpaid'); if (id !== 'unpaid') $('unpaid').value = S.unp[mk()] || 0; msgEdited = false; updMois(); });
+      $(id).addEventListener('change', function () { var before = mk(); params(id === 'unpaid'); if (mk() !== before || id !== 'unpaid') { $('unpaid').value = S.unp[mk()] || 0; $('leave-from').value = S.year + '-' + pad(S.month) + '-01'; } msgEdited = false; updMois(); });
     });
     $('msg').addEventListener('input', function () { msgEdited = true; updShare(); });
-    $('mode-cp').onclick = function () { mode = 'cp'; $('mode-cp').setAttribute('aria-pressed', 'true'); $('mode-abs').setAttribute('aria-pressed', 'false'); };
-    $('mode-abs').onclick = function () { mode = 'abs'; $('mode-abs').setAttribute('aria-pressed', 'true'); $('mode-cp').setAttribute('aria-pressed', 'false'); };
+    ['cp', 'abs', 'h'].forEach(function (m) { $('mode-' + m).onclick = function () { setMode(m); }; });
     $('clear').onclick = function () {
       var pre = S.year + '-' + pad(S.month) + '-';
       [...S.cp].forEach(function (k) { if (k.indexOf(pre) === 0) S.cp.delete(k); }); [...S.abs].forEach(function (k) { if (k.indexOf(pre) === 0) S.abs.delete(k); });
+      Object.keys(S.absH).forEach(function (k) { if (k.indexOf(pre) === 0) delete S.absH[k]; });
       msgEdited = false; saveDays(); updMois();
     };
     $('leave-add').onclick = function () {
       var v = $('leave-from').value; if (!v) return;
       var n = Math.max(1, Math.min(60, parseInt($('leave-n').value, 10) || 1)), d = E.parseISO(v), V = view();
-      for (var g = 0; n > 0 && g < 400; g++, d = E.addDays(d, 1)) { var f = E.flags(d, V); if (f.ouvre) { S.cp.add(f.k); S.abs.delete(f.k); n--; } }
+      for (var g = 0; n > 0 && g < 400; g++, d = E.addDays(d, 1)) { var f = E.flags(d, V); if (f.ouvre) { S.cp.add(f.k); S.abs.delete(f.k); delete S.absH[f.k]; n--; } }
       msgEdited = false; saveDays(); updMois();
     };
     $('save-month').onclick = async function () {
@@ -468,13 +472,37 @@
     if (Platform.share.available()) { $('s-native').hidden = false; $('s-native').onclick = function () { Platform.share.text($('msg').value); }; }
     $('pdf-month').onclick = function () { exportRecap('pdf', 'month'); }; $('png-month').onclick = function () { exportRecap('png', 'month'); };
     if ($('print-month')) $('print-month').onclick = function () { window.print(); };
-    updMois(); hist();
+    setMode(mode); hist();
   }
   function updShare() {
     var t = $('msg').value, q = encodeURIComponent(t);
     $('s-wa').href = 'https://wa.me/?text=' + q;
     $('s-tg').href = 'https://t.me/share/url?url=' + encodeURIComponent(' ') + '&text=' + q;
     $('s-mail').href = 'mailto:?subject=' + encodeURIComponent('Paie assistante maternelle – ' + MONTHS[S.month - 1] + ' ' + S.year) + '&body=' + q;
+  }
+  var ABT = { am: "Absence de l'assistante maternelle (non payée)", 'sans-solde': 'Congé sans solde (non payé)', abs: "Absence de l'enfant (payée)" }, keepOld = {};
+  function setMode(m) { mode = m; ['cp', 'abs', 'h'].forEach(function (x) { $('mode-' + x).setAttribute('aria-pressed', String(x === m)); }); var z = $('ab'); if (z) z.hidden = true; updMois(); }
+  // Spec 09, FR-F5-2 et 11 : panneau d'absence en heures sous le calendrier.
+  function openAbs(f) {
+    var z = $('ab'), a = S.absH[f.k], H = C.hpd, day = f.d.getDate();
+    var back = function () { z.hidden = true; z.innerHTML = ''; var b = $('cal').querySelectorAll('button.day')[day - 1]; if (b) b.focus(); };
+    z.hidden = false;
+    if (f.cp || f.hol) { z.innerHTML = '<p class="alert warn" role="alert" id="ab-msg">' + (f.cp ? 'Ce jour est déjà un congé' : 'Jour férié') + '</p>'; return; }
+    z.innerHTML = '<h3>Absence du ' + day + ' ' + MONTHS[S.month - 1] + '</h3>' + sel('ab-t', "Type d'absence", a ? a.type : 'am', Object.keys(ABT).map(function (k) { return [k, ABT[k]]; })) +
+      '<div class="bar">' + [['Journée', H], ['Matinée', H / 2], ['Après-midi', H / 2]].map(function (p) { return '<button type="button" data-h="' + p[1] + '">' + p[0] + '</button>'; }).join('') + '</div>' +
+      fld('ab-h', "Heures d'absence", a ? a.hours : H, { type: 'number', attrs: 'min="0.25" max="' + H + '" step="0.25" inputmode="decimal"' }) +
+      '<div class="bar"><button type="button" class="primary" id="ab-ok">Enregistrer</button>' + (a ? '<button type="button" class="danger" id="ab-rm">Retirer</button>' : '') + '<button type="button" id="ab-x">Annuler</button></div>';
+    z.querySelectorAll('[data-h]').forEach(function (b) { b.onclick = function () { $('ab-h').value = b.dataset.h; }; });
+    var done = function () { msgEdited = false; saveDays(); updMois(); back(); };
+    $('ab-ok').onclick = function () {
+      var h = numv('ab-h');
+      if (!showErrors(h >= 0.25 && h <= H ? {} : { 'ab-h': 'Entre 0,25 h et ' + fmtH(H) + ' h' })) return;
+      S.absH[f.k] = { type: val('ab-t'), hours: E.round2(h) }; S.abs.delete(f.k); S.cp.delete(f.k); done();
+    };
+    if ($('ab-rm')) $('ab-rm').onclick = function () { delete S.absH[f.k]; done(); };
+    $('ab-x').onclick = back;
+    z.onkeydown = function (e) { if (e.key === 'Escape') back(); };
+    $('ab-t').focus();
   }
   function updMois() {
     var V = view(), r = E.computeMonth(V), cal = $('cal'); cal.innerHTML = '';
@@ -483,12 +511,14 @@
     r.days.forEach(function (f) {
       var b = document.createElement('button'); b.type = 'button'; var cls = [];
       if (f.hol) cls.push('hol'); else if (f.w === 7) cls.push('sun'); else if (f.w === 6) cls.push('sat');
-      if (f.cp) cls.push('cp'); if (f.abs) cls.push('abs'); if (f.cpo) cls.push('cpo'); if (!f.active) cls.push('off');
+      var ah = S.absH[f.k]; if (f.cp) cls.push('cp'); if (f.abs || ah) cls.push('abs'); if (f.cpo) cls.push('cpo'); if (!f.active) cls.push('off');
       b.className = 'day ' + cls.join(' ');
-      b.innerHTML = f.d.getDate() + (f.cp ? '<small>CP</small>' : f.hol ? '<small>férié</small>' : f.abs ? '<small>abs</small>' : f.cpo ? '<small>CPO</small>' : '');
-      b.title = f.hol || ''; b.disabled = !f.ouvre;
-      b.setAttribute('aria-label', f.d.getDate() + ' ' + MONTHS[S.month - 1] + (f.hol ? ', ' + f.hol : '') + (f.cp ? ', congé payé' : '') + (f.abs ? ', enfant absent' : '') + (f.cpo && !f.cp ? ', compté en CPO' : ''));
-      if (f.ouvre) b.addEventListener('click', function () {
+      b.innerHTML = f.d.getDate() + (f.cp ? '<small>CP</small>' : f.hol ? '<small>férié</small>' : f.abs ? '<small>abs</small>' : ah ? '<small>' + fmtH(ah.hours) + ' h</small>' : f.cpo ? '<small>CPO</small>' : '');
+      b.title = f.hol || ''; b.disabled = !(f.ouvre || (mode === 'h' && f.hol && f.active && f.w < 6));
+      b.setAttribute('aria-label', f.d.getDate() + ' ' + MONTHS[S.month - 1] + (f.hol ? ', ' + f.hol : '') + (f.cp ? ', congé payé' : '') + (f.abs ? ', enfant absent' : '') + (ah ? ', absence ' + fmtH(ah.hours) + ' h' : '') + (f.cpo && !f.cp ? ', compté en CPO' : ''));
+      if (!b.disabled) b.addEventListener('click', function () {
+        if (mode === 'h') { openAbs(f); return; }
+        delete S.absH[f.k];
         var set = mode === 'cp' ? S.cp : S.abs;
         if (set.has(f.k)) set.delete(f.k); else { set.add(f.k); (mode === 'cp' ? S.abs : S.cp).delete(f.k); }
         msgEdited = false; saveDays(); updMois();
@@ -498,8 +528,16 @@
     $('recap').innerHTML = '<div class="th">Récapitulatif — ' + MONTHS[S.month - 1] + ' ' + S.year + '</div>' + row('Jours fériés', r.feries) + row('Jours travaillés', r.trav) + row('Jours ouvrés', r.ouvres) +
       row('Jours ouvrables', r.ouvrables) + row('CP en jours ouvrés', r.cpOuvres) + row('CP ouvrables (CPO)', r.cpo) + row('Cumul CPO depuis le début du contrat', '<b>' + r.cumCpo + '</b>');
     $('pay').innerHTML = '<div class="th">Calcul de la paie du mois</div>' + row('Taux horaire net', eur(V.rate)) + row('Heures par jour', fmtN(V.hpd, 1)) + row('Heures en plus par mois', fmtN(V.hsup, 1)) +
-      row("Indemnité d'entretien (€/jour)", eur(V.indem)) + row('Jours ouvrés non rémunérés', V.unpaid) + row('Jours mensualisés (Pajemploi)', r.mensu) + row('Heures normales (Pajemploi)', fmtN(r.heures, 1)) +
-      row('Salaire net', eur(r.salaire)) + row("Jours d'accueil réel (enfant présent)", r.accueil) + row("Indemnité d'entretien", eur(r.entretien)) + row('TOTAL À VERSER', eur(r.total), 'total');
+      row("Indemnité d'entretien (€/jour)", eur(V.indem)) + row('Salaire mensualisé', fmtH(r.hMens) + ' h × ' + eur(V.rate) + ' = ' + eur(r.sMens)) +
+      row('Heures prévues du mois', fmtH(r.hPrevues) + ' h') + row("Heures d'absence non payées", fmtH(r.hAbs) + ' h') +
+      row('Déduction (art. 111)', '<span id="ded">' + (r.hAbs ? eur(r.sMens) + ' × ' + fmtH(r.hAbs) + ' h ÷ ' + fmtH(r.hPrevues) + ' h = ' + eur(r.deduction) : eur(0)) + '</span>') +
+      row('Salaire net', eur(r.salaire)) + row("Jours d'activité (Pajemploi)", r.mensu) + row('Heures normales (Pajemploi)', fmtH(r.heures)) + row("Indemnité d'entretien", eur(r.entretien)) + row('TOTAL À VERSER', eur(r.total), 'total') +
+      '<div id="abs-list">' + Object.keys(S.absH).filter(function (k) { return k.indexOf(S.year + '-' + pad(S.month)) === 0; }).sort().map(function (k) { return row(fmtDate(k), ABT[S.absH[k].type] + ', ' + fmtH(S.absH[k].hours) + ' h'); }).join('') + '</div>' +
+      '<p class="hint"><a href="https://www.legifrance.gouv.fr/conv_coll/id/KALICONT000044594539" target="_blank" rel="noopener">Convention collective IDCC 3239, articles 109-1, 111 et 114-1</a></p>';
+    $('unp-l').hidden = !V.unpaid;
+    var rec = S.months[mk()], o = $('old-rule');
+    o.innerHTML = rec && !rec.rule && Math.abs(rec.total - r.total) > 0.004 && !keepOld[mk()] ? '<p class="alert warn" role="alert">Ce mois a été enregistré avec l\'ancienne règle (' + eur(rec.total) + '). Le recalculer donne ' + eur(r.total) + '.</p><div class="bar"><button type="button" id="old-keep">Garder</button><button type="button" class="primary" id="old-redo">Recalculer</button></div>' : '';
+    if ($('old-keep')) { $('old-keep').onclick = function () { keepOld[mk()] = true; updMois(); }; $('old-redo').onclick = async function () { await saveMonth({ refresh: true }); hist(); updMois(); }; }
     if (!msgEdited) $('msg').value = message(r, V);
     updShare();
   }
@@ -543,7 +581,7 @@
       }).join('') + '<div class="tr total"><span>Total à verser (salaire + entretien)</span><span>' + eur(r.total) + '</span></div></div>' +
       '<div class="bar"><span class="badge ' + (st ? 'ok' : 'warn') + '" id="st">' + (st ? 'Déclaré le ' + fmtDate((rec.declaredAt || '').slice(0, 10)) : 'À déclarer') + '</span>' +
       '<button type="button" class="primary" id="decl">' + (st ? 'Mettre à jour la déclaration' : 'Marquer comme déclaré') + '</button>' + (st ? '<button type="button" id="undecl">Repasser en brouillon</button>' : '') + '</div>' +
-      '<p class="hint">Heures = jours mensualisés × ' + fmtN(C.hpd, 1) + ' h + ' + fmtN(C.hsup, 1) + ' h ; salaire = heures × ' + fmtN(C.taux, 2) + ' € ; entretien = ' + r.accueil + ' jour(s) d\'accueil réel × ' + fmtN(C.indemnite, 2) + ' €.</p></div>';
+      '<p class="hint">Heures = ' + fmtH(r.hMens) + ' h mensualisées − ' + fmtH(r.hAbs) + ' h d\'absence non payée ; salaire = ' + eur(r.sMens) + ' − ' + eur(r.deduction) + ' (art. 111) ; entretien par heure de présence, au moins 2,65 € par jour (art. 114-1).</p></div>';
     $('pm').onclick = function () { stepMonth(-1); sSaisir(); }; $('nm').onclick = function () { stepMonth(1); sSaisir(); };
     var vals = {}; fields.forEach(function (f) { vals[f[0]] = f[3]; });
     document.querySelectorAll('[data-copy]').forEach(function (b) {
@@ -579,7 +617,7 @@
     $('lv-add').onclick = function () {
       var v = $('lv-from').value; if (!v) return;
       var n = Math.max(1, Math.min(60, parseInt($('lv-n').value, 10) || 1)), d = E.parseISO(v);
-      for (var g = 0; n > 0 && g < 400; g++, d = E.addDays(d, 1)) { var f = E.flags(d, V); if (f.ouvre) { S.cp.add(f.k); S.abs.delete(f.k); n--; } }
+      for (var g = 0; n > 0 && g < 400; g++, d = E.addDays(d, 1)) { var f = E.flags(d, V); if (f.ouvre) { S.cp.add(f.k); S.abs.delete(f.k); delete S.absH[f.k]; n--; } }
       saveDays(); sConges();
     };
     $('lv-save').onclick = async function () {
@@ -628,7 +666,7 @@
   function currentMonthRecord() {
     var V = view(), r = E.computeMonth(V);
     return { key: mk(), year: S.year, month: S.month, rate: V.rate, indem: V.indem, hpd: V.hpd, hsup: V.hsup, unpaid: V.unpaid, mensu: r.mensu, heures: r.heures,
-      salaire: r.salaire, accueil: r.accueil, entretien: r.entretien, total: r.total, cpOuvres: r.cpOuvres, cpo: r.cpo, absN: r.days.filter(function (d) { return d.abs; }).length };
+      salaire: r.salaire, accueil: r.accueil, entretien: r.entretien, total: r.total, cpOuvres: r.cpOuvres, cpo: r.cpo, rule: r.rule, hMens: r.hMens, sMens: r.sMens, hPrevues: r.hPrevues, hAbs: r.hAbs, deduction: r.deduction, absN: r.days.filter(function (d) { return d.abs; }).length };
   }
   async function exportRecap(kind, scope) {
     var ctx = { P: P, CH: CH, ST: ST }, msg = $(scope === 'year' ? 'y-msg' : 'recap-msg'), name, model;
@@ -684,7 +722,7 @@
       (P && P.parent2 ? '<button type="button" class="danger" id="rm-q">Retirer le second parent</button>' : '') + '</div></section>' +
       '<section class="panel"><h2>Enfant</h2>' + childForm(CH) + '<div class="bar"><button type="button" class="primary" id="sv-c">Enregistrer</button></div></section>' +
       '<section class="panel"><h2>Contrat et tarifs</h2>' + contractForm(C) + '<div class="bar"><button type="button" class="primary" id="sv-k">Enregistrer</button></div>' +
-      '<p class="hint">Les mois déjà enregistrés gardent leurs tarifs ; les autres utilisent les nouveaux.</p></section>' +
+      '<p class="hint" id="k-mens">' + (C ? 'Salaire mensualisé : ' + fmtH(E.round2(5 * C.hpd * 52 / 12 + C.hsup)) + ' h × ' + eur(C.taux) + ' = ' + eur(E.round2((5 * C.hpd * 52 / 12 + C.hsup) * C.taux)) + ' par mois. ' : '') + 'Les mois déjà enregistrés gardent leurs tarifs ; les autres utilisent les nouveaux.</p></section>' +
       '<section class="panel"><h2>Options</h2><div class="stack">' +
       sel('o-acq', 'Calcul des congés acquis', ST.acqMode === '4sem' ? '4sem' : 'prorata', [['prorata', 'Au prorata des jours (2,5 j par mois)'], ['4sem', 'Par période de 4 semaines complète']]) +
       '<label class="chk"><input type="checkbox" id="o-share"' + (ST.shareChild ? ' checked' : '') + '> Mettre le prénom de l\'enfant dans le message partagé</label>' +
@@ -739,7 +777,7 @@
       $('del-no').onclick = sReglages;
       $('del-yes').onclick = async function () {
         try { await DB.clearAll(); } catch (e) { warnDB(e); }
-        P = CH = C = null; ST = { id: 'main', migrated: true }; S.cp = new Set(); S.abs = new Set(); S.unp = {}; S.months = {}; S.payments = []; S.leave = {};
+        P = CH = C = null; ST = { id: 'main', migrated: true }; S.cp = new Set(); S.abs = new Set(); S.absH = {}; S.unp = {}; S.months = {}; S.payments = []; S.leave = {};
         await saveSettings({ migrated: true }); $('screen').innerHTML = ''; onboarding();
       };
     };

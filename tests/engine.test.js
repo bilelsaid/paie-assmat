@@ -2,7 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert');
 const E = require('../app/src/main/assets/engine.js');
 
-const base = { rate: 5.5, indem: 7, hpd: 9, hsup: 2, start: '2026-09-07' };
+// Ancienne règle « jours ouvrés × heures » (rule: 'jours'), gardée pour les mois enregistrés avant la 2.1.0 (spec 09, FR-F5-9 et D1).
+// La règle de la 2.1.0 (art. 109-1 et 111) est testée dans tests/absences.test.js.
+const base = { rate: 5.5, indem: 7, hpd: 9, hsup: 2, start: '2026-09-07', rule: 'jours' };
 const S = (extra) => Object.assign({}, base, { cp: new Set(), abs: new Set() }, extra);
 const octCp = ['2026-09-30', '2026-10-01', '2026-10-02'];
 for (let d = 23; d <= 29; d++) octCp.push('2026-10-' + d);

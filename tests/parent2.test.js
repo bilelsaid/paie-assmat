@@ -55,7 +55,7 @@ test('TS5 FR-P2-10 / NFR-P2-5 : sauvegarde 1.1.0 importée sans créer de parent
   assert.ok(!('parent2' in old.data.profile));
   const data = Object.assign({}, old.data, { profile: Object.assign({}, old.data.profile, { parent2: Q }) });
   const ex = E.buildExport(data, '2026-11-27T10:00:00Z');
-  assert.equal(ex.schemaVersion, 2);
+  assert.equal(ex.schemaVersion, 3, 'schéma 3 depuis la 2.1.0 (spec 09, D5) ; parent2 inchangé');
   const back = E.parseExport(JSON.stringify(ex));
   assert.ok(back.ok);
   assert.deepEqual(back.data.profile.parent2, Q);
@@ -74,6 +74,6 @@ test('TS6 FR-P2-11 : aucune donnée du parent 2 dans les récapitulatifs mois et
   }
 });
 
-test('TS7 NFR-P2-5 : le schéma de sauvegarde reste en version 2', () => {
-  assert.equal(E.SCHEMA_VERSION, 2);
+test('TS7 NFR-P2-5 : parent2 ne change pas le schéma ; schéma 3 depuis la 2.1.0 (spec 09, D5)', () => {
+  assert.equal(E.SCHEMA_VERSION, 3);
 });
