@@ -116,10 +116,11 @@ const norm = (s) => s.replace(/[  ]/g, ' ');
   ok(await p.getAttribute('#i-hp', 'aria-label') === 'Comment c\'est calculé ?', 'FR-F5-15 : nom accessible');
   await p.click('#i-hp');
   ok(await p.locator('#t-hp').isVisible() && await p.getAttribute('#i-hp', 'aria-expanded') === 'true' && /21 jours × 9 h \+ 2 h = 191 h/.test(norm(await p.textContent('#t-hp'))), 'FR-F5-15 : heures prévues = 21 jours × 9 h + 2 h = 191 h');
-  ok(/legifrance\.gouv\.fr/.test(await p.getAttribute('#t-hp a', 'href')) && /article 111/.test(await p.textContent('#t-hp a')), 'FR-F5-15 : lien Légifrance, article 111');
+  ok(/KALIARTI000043942296$/.test(await p.getAttribute('#t-hp a', 'href')) && (await p.textContent('#t-hp a')) === 'Article 111 – Déduction des périodes d\'absence', 'FR-F5-15 : nom de l\'article 111 en lien direct vers Légifrance');
   await p.click('#i-ded'); ok(/1 083,50 € × 3 h ÷ 191 h = 17,02 €/.test(norm(await p.textContent('#t-ded'))), 'FR-F5-15 : déduction = 1 083,50 € × 3 h ÷ 191 h = 17,02 €');
   await p.click('#i-hn'); const hn = norm(await p.textContent('#t-hn'));
-  ok(/197 h − 3 h = 194 h/.test(hn) && /109-1/.test(hn), 'FR-F5-15 : heures normales = 197 h − 3 h = 194 h, articles 109-1 et 111');
+  const hnLinks = await p.$$eval('#t-hn a', as => as.map(a => [a.textContent, a.getAttribute('href')]));
+  ok(/197 h − 3 h = 194 h/.test(hn) && hnLinks.length === 2 && /^Article 109-1 – /.test(hnLinks[0][0]) && /KALIARTI000043942289$/.test(hnLinks[0][1]) && /KALIARTI000043942296$/.test(hnLinks[1][1]), 'FR-F5-15 : heures normales = 197 h − 3 h = 194 h, liens vers les articles 109-1 et 111');
   await p.click('#i-hp'); ok(await p.locator('#t-hp').isHidden() && await p.locator('#t-ded').isVisible(), 'FR-F5-15 : chaque bouton bascule son seul texte');
 
   // TF13 / NFR-F5-5 : 320 px

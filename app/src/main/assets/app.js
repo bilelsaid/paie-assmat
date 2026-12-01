@@ -486,9 +486,11 @@
     $('s-mail').href = 'mailto:?subject=' + encodeURIComponent('Paie assistante maternelle – ' + MONTHS[S.month - 1] + ' ' + S.year) + '&body=' + q;
   }
   var ABT = { am: "Absence de l'assistante maternelle (non payée)", 'sans-solde': 'Congé sans solde (non payé)', abs: "Absence de l'enfant (payée)" }, keepOld = {};
-  var LEGI = 'https://www.legifrance.gouv.fr/conv_coll/id/KALICONT000044594539';
+  // Articles de la convention collective IDCC 3239 (socle assistant maternel) sur Légifrance.
+  var ART = { a111: ['Article 111 – Déduction des périodes d\'absence', 'https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000043942296'],
+    a1091: ['Article 109-1 – Calcul du salaire mensuel brut de base (accueil sur 52 semaines)', 'https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000043942289'] };
   var info = function (id) { return ' <button type="button" class="info" id="i-' + id + '" aria-expanded="false" aria-controls="t-' + id + '" aria-label="Comment c\'est calculé ?">i</button>'; };
-  var tip = function (id, text, art) { return '<div class="tip" id="t-' + id + '" hidden>' + text + ' <a href="' + LEGI + '" target="_blank" rel="noopener">Convention collective IDCC 3239, ' + art + ' (Légifrance)</a></div>'; };
+  var tip = function (id, text, arts) { return '<div class="tip" id="t-' + id + '" hidden>' + text + ' Convention collective IDCC 3239 : ' + arts.map(function (a) { return '<a href="' + ART[a][1] + '" target="_blank" rel="noopener">' + ART[a][0] + '</a>'; }).join(' ; ') + '.</div>'; };
   function setMode(m) { mode = m; ['cp', 'abs', 'h'].forEach(function (x) { $('mode-' + x).setAttribute('aria-pressed', String(x === m)); }); var z = $('ab'); if (z) z.hidden = true; updMois(); }
   // Spec 09, FR-F5-2 et 11 : panneau d'absence en heures sous le calendrier.
   function openAbs(f) {
@@ -539,12 +541,12 @@
       row('Jours ouvrables', r.ouvrables) + row('CP en jours ouvrés', r.cpOuvres) + row('CP ouvrables (CPO)', r.cpo) + row('Cumul CPO depuis le début du contrat', '<b>' + r.cumCpo + '</b>');
     $('pay').innerHTML = '<div class="th">Calcul de la paie du mois</div>' + row('Taux horaire net', eur(V.rate)) + row('Heures par jour', fmtN(V.hpd, 1)) + row('Heures en plus par mois', fmtN(V.hsup, 1)) +
       row("Indemnité d'entretien (€/jour)", eur(V.indem)) + row('Salaire mensualisé', fmtH(r.hMens) + ' h × ' + eur(V.rate) + ' = ' + eur(r.sMens)) +
-      row('Heures prévues du mois' + info('hp'), fmtH(r.hPrevues) + ' h') + tip('hp', 'Jours du lundi au vendredi du mois, jours fériés, congés et absences compris : ' + fmtH(E.round2((r.hPrevues - V.hsup) / V.hpd)) + ' jours × ' + fmtH(V.hpd) + ' h + ' + fmtH(V.hsup) + ' h = ' + fmtH(r.hPrevues) + ' h.', 'article 111') + row("Heures d'absence non payées", fmtH(r.hAbs) + ' h') +
+      row('Heures prévues du mois' + info('hp'), fmtH(r.hPrevues) + ' h') + tip('hp', 'Jours du lundi au vendredi du mois, jours fériés, congés et absences compris : ' + fmtH(E.round2((r.hPrevues - V.hsup) / V.hpd)) + ' jours × ' + fmtH(V.hpd) + ' h + ' + fmtH(V.hsup) + ' h = ' + fmtH(r.hPrevues) + ' h.', ['a111']) + row("Heures d'absence non payées", fmtH(r.hAbs) + ' h') +
       (r.cpNonPayes.length ? row('Congés au-delà des droits (non payés)', '<span id="cp-np">' + r.cpNonPayes.map(fmtDate).join(', ') + '</span>') : '') +
       (r.feriesNonPayes.length ? row('Fériés non payés (art. 47-2)', '<span id="fer-np">' + r.feriesNonPayes.map(fmtDate).join(', ') + '</span>') : '') +
       row('Déduction (art. 111)' + info('ded'), '<span id="ded">' + (r.hAbs ? eur(r.sMens) + ' × ' + fmtH(r.hAbs) + ' h ÷ ' + fmtH(r.hPrevues) + ' h = ' + eur(r.deduction) : eur(0)) + '</span>') +
-      tip('ded', 'Salaire mensualisé × heures d\'absence non payées ÷ heures prévues du mois : ' + eur(r.sMens) + ' × ' + fmtH(r.hAbs) + ' h ÷ ' + fmtH(r.hPrevues) + ' h = ' + eur(r.deduction) + '.', 'article 111') +
-      row('Salaire net', eur(r.salaire)) + row("Jours d'activité (Pajemploi)", r.mensu) + row('Heures normales (Pajemploi)' + info('hn'), fmtH(r.heures)) + tip('hn', 'Heures mensualisées (5 jours × ' + fmtH(V.hpd) + ' h × 52 semaines ÷ 12 mois + ' + fmtH(V.hsup) + ' h) moins les heures d\'absence non payées : ' + fmtH(r.hMens) + ' h − ' + fmtH(r.hAbs) + ' h = ' + fmtH(r.heures) + ' h.', 'articles 109-1 et 111') + row("Indemnité d'entretien", eur(r.entretien)) + row('TOTAL À VERSER', eur(r.total), 'total') +
+      tip('ded', 'Salaire mensualisé × heures d\'absence non payées ÷ heures prévues du mois : ' + eur(r.sMens) + ' × ' + fmtH(r.hAbs) + ' h ÷ ' + fmtH(r.hPrevues) + ' h = ' + eur(r.deduction) + '.', ['a111']) +
+      row('Salaire net', eur(r.salaire)) + row("Jours d'activité (Pajemploi)", r.mensu) + row('Heures normales (Pajemploi)' + info('hn'), fmtH(r.heures)) + tip('hn', 'Heures mensualisées (5 jours × ' + fmtH(V.hpd) + ' h × 52 semaines ÷ 12 mois + ' + fmtH(V.hsup) + ' h) moins les heures d\'absence non payées : ' + fmtH(r.hMens) + ' h − ' + fmtH(r.hAbs) + ' h = ' + fmtH(r.heures) + ' h.', ['a1091', 'a111']) + row("Indemnité d'entretien", eur(r.entretien)) + row('TOTAL À VERSER', eur(r.total), 'total') +
       '<div id="abs-list">' + Object.keys(S.absH).filter(function (k) { return k.indexOf(S.year + '-' + pad(S.month)) === 0; }).sort().map(function (k) { return row(fmtDate(k), ABT[S.absH[k].type] + ', ' + fmtH(S.absH[k].hours) + ' h'); }).join('') + '</div>' +
       '<p class="hint"><a href="https://www.legifrance.gouv.fr/conv_coll/id/KALICONT000044594539" target="_blank" rel="noopener">Convention collective IDCC 3239, articles 109-1, 111 et 114-1</a></p>';
     $('pay').querySelectorAll('button.info').forEach(function (b) { b.onclick = function () { var t = $(b.getAttribute('aria-controls')), on = t.hidden; t.hidden = !on; b.setAttribute('aria-expanded', String(on)); }; });
