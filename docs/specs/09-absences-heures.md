@@ -115,7 +115,7 @@ La fiche DREETS écrit 123,80 € (centime tronqué) ; l'appli arrondit au centi
 | NFR-F5-1 | Exactitude | 100 % des exemples de la section Calcul justes au centime (tests unitaires) |
 | NFR-F5-2 | Saisie | Matinée enregistrée en 3 touchers au plus depuis l'écran Mois |
 | NFR-F5-3 | Performance | Recalcul du mois < 50 ms après une saisie, sur le poste de test |
-| NFR-F5-4 | Poids | Budget NFR-X-2 tenu : HTML + CSS + JS < 140 Ko (test TR1) |
+| NFR-F5-4 | Poids | HTML + CSS + JS < 150 Ko (test TR1, spec 03 NFR-X-2) et tous les fichiers < 160 Ko (test T5, spec 02 NFR-1) ; budgets relevés le 2026-12-01 (140 et 150 Ko avant), décision du demandeur |
 | NFR-F5-5 | Accessibilité | WCAG 2.2 AA : panneau d'absence au clavier, focus piégé puis rendu au jour, champs nommés, cibles ≥ 24 px, pas de défilement horizontal à 320 px |
 | NFR-F5-6 | Hors ligne | Aucun appel réseau ajouté |
 | NFR-F5-7 | Compatibilité | Sauvegarde 2.0.0 (schéma 2) importée sans perte ; une version ≤ 2.0.0 refuse une sauvegarde 2.1.0 (schéma 3) avec son message actuel |
@@ -169,7 +169,7 @@ La fiche DREETS écrit 123,80 € (centime tronqué) ; l'appli arrondit au centi
 | TF10 | FR-F5-10 | e2e | Mois brouillon avec 2 jours non rémunérés : « 18 h d'absence non datées », déduction calculée sur 18 h |
 | TF11 | NFR-F5-7 | unit | Export en schéma 3 ; import schéma 2 sans perte ; `parseExport` d'une version 2.0.0 refuse le schéma 3 |
 | TF12 | FR-F5-12 | unit + e2e | Récapitulatif PDF, vue Année et message partagé reprennent salaire et déduction |
-| TF13 | NFR-F5-4, NFR-F5-5 | unit + e2e | TR1 < 140 Ko ; panneau au clavier, 320 px sans défilement |
+| TF13 | NFR-F5-4, NFR-F5-5 | unit + e2e | TR1 < 150 Ko, T5 < 160 Ko ; panneau au clavier, 320 px sans défilement |
 | TF14 | Non-régression | e2e | Suites regression, phase1, phase23, f6, f10, parent2, charte, account au moins aussi vertes ; les tests qui vérifient l'ancien montant sont mis à jour un par un, avec la raison (D1) |
 
 **Définition de fini** : TF1 à TF14 verts en CI ; README, section 2.1.0 ; ligne F5 « Livré » dans `SPEC.md`.

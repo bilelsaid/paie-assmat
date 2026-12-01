@@ -1,6 +1,6 @@
 /* Service worker : pré-cache de l'appli pour le fonctionnement hors ligne (cible web uniquement).
    VERSION doit rester égale à APP_VERSION de platform.js (vérifié par tests/platform.test.js). */
-var VERSION = '2.0.0';
+var VERSION = '2.1.0';
 var CACHE = 'paie-assmat-' + VERSION;
 var FILES = ['./', 'index.html', 'style.css', 'engine.js', 'recap.js', 'db.js', 'platform.js', 'config.js', 'account.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'illu-bienvenue.svg', 'illu-vide.svg', 'illu-sauvegarde.svg'];
 

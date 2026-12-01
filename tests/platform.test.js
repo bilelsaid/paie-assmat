@@ -30,9 +30,10 @@ test('T2b aller-retour export/import identique', () => {
 });
 
 // T5 (NFR-1) : poids des assets web, non compressés, borne supérieure du transfert.
-test('T5 poids des assets web < 150 Ko', () => {
+// Budget relevé de 150 à 160 Ko le 2026-12-01 pour F5 (spec 09, NFR-F5-4) : 152,9 Ko en 2.1.0.
+test('T5 poids des assets web < 160 Ko', () => {
   const total = fs.readdirSync(assets).reduce((a, f) => a + fs.statSync(path.join(assets, f)).size, 0);
-  assert.ok(total < 150 * 1024, 'total ' + total + ' octets');
+  assert.ok(total < 160 * 1024, 'total ' + total + ' octets');
 });
 
 // T12 (FR-13) : une seule version, la même partout.

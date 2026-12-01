@@ -17,8 +17,8 @@ Lien fixe vers la dernière version, sans compte GitHub (à ouvrir dans le navig
 Après la fusion dans `main` (section `## Version X.Y.Z` présente ci-dessous, version identique dans `platform.js` et `build.gradle`), pousse l'étiquette depuis ton poste :
 
 ```
-git tag v2.0.0
-git push origin v2.0.0
+git tag v2.1.0
+git push origin v2.1.0
 ```
 
 La CI (Build APK) teste, construit l'APK signé, puis crée la Release « Paie Assmat X.Y.Z » avec `paie-assmat.apk` et son empreinte. Elle refuse de publier si l'étiquette ne correspond pas à la version, sans la clé de signature réelle, ou si la Release existe déjà. Spec : [`docs/specs/07-release-github.md`](docs/specs/07-release-github.md).
@@ -33,6 +33,11 @@ Stockées dans les données de l'appli (IndexedDB). Elles restent sur le télép
 mais sont supprimées si tu désinstalles l'appli ou si tu effaces ses données.
 
 Documentation et spécifications : voir [`docs/`](docs/README.md). Toutes les fonctionnalités et leur statut : [`docs/specs/SPEC.md`](docs/specs/SPEC.md).
+
+## Version 2.1.0 — absences en heures et salaire mensualisé (F5)
+Le salaire est désormais le salaire mensualisé de la convention collective (IDCC 3239, art. 109-1) : 5 jours × heures par jour × 52 ÷ 12, plus les heures en plus, fois le taux. Il est identique chaque mois, jours fériés et congés payés compris (contrat par défaut : 197 h × 5,50 € = 1 083,50 €). Nouveau mode **Absence en heures** dans le calendrier du mois : journée, matinée, après-midi ou nombre d'heures, avec le type (assistante maternelle ou congé sans solde, non payés ; enfant, payé). La déduction suit l'article 111 (salaire mensualisé × heures d'absence ÷ heures prévues du mois, par exemple 1 083,50 € × 4 h ÷ 209 h = 20,74 €) et s'affiche en détail. L'indemnité d'entretien se calcule par heure de présence, au moins 2,65 € par jour travaillé (art. 114-1). Écran Pajemploi, récapitulatifs et message partagé mis à jour. Corrige aussi le changement de mois qui écrasait les « jours non rémunérés ».
+
+**À savoir** : les mois déjà enregistrés gardent leurs montants ; à l'ouverture, l'appli affiche l'ancien et le nouveau montant et propose **Garder** ou **Recalculer**. Le montant des mois non enregistrés change (jours fériés désormais payés). Sauvegarde en `schemaVersion` 3 : une version 2.0.0 ou plus ancienne la refuse, mettre à jour les deux téléphones ensemble. Budgets de poids relevés à 150 Ko (HTML, CSS, JS) et 160 Ko (tous les fichiers). Spec [`docs/specs/09-absences-heures.md`](docs/specs/09-absences-heures.md). Tests : `node --test tests/*.test.js` (TF1 à TF5, TF11 dans `tests/absences.test.js`), e2e `node tests/e2e/absences.e2e.js`.
 
 ## Version 2.0.0 — comptes (phase 1), désactivés par défaut
 Inscription par e-mail avec lien d'activation (24 h, une seule fois), choix du mot de passe sur deux champs avec « Afficher » sur chacun, connexion avec « Rester connecté », mot de passe oublié (lien 1 h), Réglages → Compte (changer le mot de passe, se déconnecter de tous les appareils, supprimer le compte) et page web « supprimer mon compte ». À la première connexion, l'assistant reprend l'e-mail du compte ; un parent qui a déjà ses données ne ressaisit rien. « Continuer sans compte » garde le fonctionnement actuel. Le mot de passe ne quitte jamais l'appareil : l'appli en dérive une clé de connexion (PBKDF2-SHA256, 600 000 itérations) et le serveur n'en garde que l'empreinte Argon2id. Nouvelle API dans [`server/`](server/README.md) (Node.js, PostgreSQL). Spec [`docs/specs/08-comptes-utilisateurs.md`](docs/specs/08-comptes-utilisateurs.md). Tests : `node --test tests/*.test.js`, `cd server && npm ci && node --test test/`, e2e `node tests/e2e/account.e2e.js`.

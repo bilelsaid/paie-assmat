@@ -93,10 +93,10 @@ test('Robustesse : mois sans paiement, mois à zéro jour, très longue valeur d
   assert.ok(/Aucun versement enregistré/.test(t));
 });
 
-test('TR1 NFR-X-2 : poids HTML+CSS+JS < 140 Ko (tous les fichiers de l\'appli) ; recap.js chargé, précaché (SW) et embarqué iOS', () => {
+test('TR1 NFR-X-2 : poids HTML+CSS+JS < 150 Ko (tous les fichiers de l\'appli) ; recap.js chargé, précaché (SW) et embarqué iOS', () => {
   const dir = path.join(__dirname, '..', 'app', 'src', 'main', 'assets');
   const size = ['index.html', 'style.css', 'engine.js', 'recap.js', 'db.js', 'platform.js', 'config.js', 'account.js', 'app.js', 'sw.js'].reduce((a, f) => a + fs.statSync(path.join(dir, f)).size, 0);
-  assert.ok(size < 140 * 1024, 'poids ' + size);
+  assert.ok(size < 150 * 1024, 'poids ' + size);
   assert.ok(fs.readFileSync(path.join(dir, 'index.html'), 'utf8').includes('<script src="recap.js"></script>'));
   assert.ok(/'recap\.js'/.test(fs.readFileSync(path.join(dir, 'sw.js'), 'utf8')));
   const www = fs.mkdtempSync(path.join(os.tmpdir(), 'www-'));
