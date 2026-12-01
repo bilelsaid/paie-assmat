@@ -1,6 +1,6 @@
 # Spec — Absences en heures et déduction officielle (F5, Paie Assmat)
 
-2026-12-01 · Bilel SAID · Copie du document d'origine [Spec — Absences en heures et déduction officielle](https://claude.ai/artifact/2uFEYeipizuXmMCnrHmamU) (révision 16), faite le 2026-12-01 ; FR-F5-13 et Q1 ajoutés le 2026-12-01 (version 2.1.1). Version cible : 2.1.0. **La copie du dépôt est la référence pour l'implémentation.** Préfixe des identifiants dans les tests : `F5` (ex. FR-F5-4). Questions Q1 à Q3 : défauts de la spec retenus (fériés payés sans condition, arrondi au centime le plus proche, heures en plus fixes).
+2026-12-01 · Bilel SAID · Copie du document d'origine [Spec — Absences en heures et déduction officielle](https://claude.ai/artifact/2uFEYeipizuXmMCnrHmamU) (révision 16), faite le 2026-12-01 ; FR-F5-13 et Q1 ajoutés le 2026-12-01 (version 2.1.1) ; FR-F5-14 ajouté le 2026-12-01 (version 2.2.0, révision 17). Version cible : 2.1.0. **La copie du dépôt est la référence pour l'implémentation.** Préfixe des identifiants dans les tests : `F5` (ex. FR-F5-4). Questions Q1 à Q3 : défauts de la spec retenus (fériés payés sans condition, arrondi au centime le plus proche, heures en plus fixes).
 
 ## Résumé
 
@@ -111,6 +111,9 @@ La fiche DREETS écrit 123,80 € (centime tronqué) ; l'appli arrondit au centi
   - TF15 : décembre 2026, absence non autorisée d'une journée le jeudi 24 : le 25 est déduit, 18 h d'absence, 1 083,50 × 18 ÷ 209 = 93,32 €.
   - TF16 : même absence autorisée, ou de 4 h seulement, ou un congé payé le 24 : le 25 reste payé.
   - TF17 : absence non autorisée le jeudi 31 décembre 2026 : le 1er janvier 2027 est déduit en janvier ; absence non autorisée le jeudi 30 avril 2026 : le 1er mai reste payé.
+- **FR-F5-14** \[N3, ajouté le 2026-12-01, version 2.2.0\] Un jour de congé payé (du lundi au vendredi) pris au-delà des droits acquis à sa date n'est pas payé : ses heures s'ajoutent à H_abs (convention, socle assistant maternel, art. 109-1 : salaire versé pendant les congés « sous réserve des droits acquis »). Un jour est au-delà des droits quand le nombre de jours ouvrables de congé (CPO) pris depuis le début de la période de référence, ce jour compris, dépasse les droits acquis à cette date (même calcul que l'onglet Congés : mode d'acquisition, enfants à charge, correction manuelle). Un samedi compté en CPO consomme des droits mais n'est jamais déduit. L'onglet Congés, en cas de dépassement, propose pour la période de référence : « Jours au-delà des droits non payés » (par défaut) ou « Pris par anticipation, avec accord écrit (payés) » ; le détail du calcul du mois liste les « Congés au-delà des droits (non payés) ».
+  - TF18 : contrat commencé le 7 septembre 2026, congés du lundi 19 au vendredi 23 octobre 2026 : droits acquis 4 jours ; le 23 est le 5e jour, donc déduit : 1 083,50 × 9 ÷ 200 = 48,76 €.
+  - TF19 : même cas avec « anticipation accordée » : rien n'est déduit ; congés dans les droits : rien n'est déduit.
 
 ## Exigences non fonctionnelles
 
