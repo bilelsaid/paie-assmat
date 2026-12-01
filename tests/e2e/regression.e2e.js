@@ -49,15 +49,17 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process
   // Mois: octobre 2026
   await pg.selectOption('#month', '10');
   const pay = await pg.textContent('#pay');
-  ok(pay.includes('200,0') && /1\s?205,00/.test(pay), 'octobre = 1 205,00 € migré depuis v1');
+  // 2.1.0 (spec 09, D1) : calcul en direct au salaire mensualisé (197 h, 1 083,50 €) ; entretien inchangé (15 j × 7 €).
+  ok(/197\s*h × 5,50/.test(pay) && /1\s?188,50/.test(pay), 'octobre = 1 188,50 € migré depuis v1 (salaire mensualisé)');
   ok((await pg.textContent('#hist')).includes('septembre') , 'mois v1 migré dans l\'historique');
 
   // À saisir
   await pg.click('[data-tab=saisir]');
-  let txt = await pg.textContent('#screen'); ok(txt.includes('200') && /1\s?100,00/.test(txt) && txt.includes('105,00'), 'À saisir octobre');
+  let txt = await pg.textContent('#screen'); ok(/heures normales\s*197/.test(txt) && /1\s?083,50/.test(txt) && txt.includes('105,00'), 'À saisir octobre (spec 09, D1)');
   await pg.click('[data-copy=heures]'); await pg.check('[data-chk=heures]');
   await pg.click('#decl'); await pg.waitForFunction(()=>document.getElementById('st').textContent.includes('Déclaré')); ok((await pg.textContent('#st')).includes('Déclaré'), 'marqué déclaré');
-  await pg.click('#pm'); txt = await pg.textContent('#screen'); ok(txt.includes('902,00') && txt.includes('164'), 'À saisir septembre = 164 h / 902,00');
+  await pg.click('#pm'); txt = await pg.textContent('#screen'); // Septembre : début le 7, 4 jours avant le contrat = 36 h non travaillées (spec 09, FR-F5-5). Le mois enregistré en v1 garde 1 021 € (Paiements ci-dessous).
+  ok(/888,47/.test(txt) && /heures normales\s*161/.test(txt), 'À saisir septembre = 161 h / 888,47 (spec 09, FR-F5-5)');
 
   // Congés
   await pg.click('[data-tab=conges]'); txt = await pg.textContent('#screen');
@@ -77,7 +79,7 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process
   const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('#bk-exp')]);
   const file = require('os').tmpdir() + '/paie-export.json'; await dl.saveAs(file);
   const j = JSON.parse(fs.readFileSync(file, 'utf8'));
-  ok(j.schemaVersion === 2 && j.data.payments.length === 2 && j.data.days.length === 8 && j.data.profile.nom === 'Said', 'export JSON complet');
+  ok(j.schemaVersion === 3 && j.data.payments.length === 2 && j.data.days.length === 8 && j.data.profile.nom === 'Said', 'export JSON complet');
   ok(!(await pg.textContent('#bk-info')).includes('Aucune'), 'date de dernière sauvegarde');
   // supprimer tout
   await pg.click('#del-ask'); await pg.click('#del-yes'); await pg.waitForSelector('#onb:not([hidden])');
