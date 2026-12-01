@@ -13,7 +13,7 @@ test('T2 sauvegarde de référence : montants recalculés identiques aux montant
   const abs = new Set(p.data.days.filter(d => d.type === 'abs').map(d => d.date));
   assert.ok(p.data.months.length >= 2);
   p.data.months.forEach(m => {
-    const r = E.computeMonth({ year: m.year, month: m.month, rate: m.rate, indem: m.indem, hpd: m.hpd, hsup: m.hsup, start: c.start, unpaid: m.unpaid || 0, cp, abs });
+    const r = E.computeMonth({ rule: m.rule || 'jours', year: m.year, month: m.month, rate: m.rate, indem: m.indem, hpd: m.hpd, hsup: m.hsup, start: c.start, unpaid: m.unpaid || 0, cp, abs });
     assert.equal(r.mensu, m.mensu, m.key + ' mensu');
     assert.equal(r.heures, m.heures, m.key + ' heures');
     assert.equal(r.salaire, m.salaire, m.key + ' salaire');

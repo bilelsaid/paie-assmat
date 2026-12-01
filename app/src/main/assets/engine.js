@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
 
-  var SCHEMA_VERSION = 2;
+  var SCHEMA_VERSION = 3;   // 3 : absences en heures (spec 09) ; le schéma 2 reste lu
   var MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
   function pad(n) { return String(n).padStart(2, '0'); }
@@ -71,12 +71,48 @@
     var cum = 0, end = new Date(s.year, s.month, 0), g = 0, d;
     for (d = parseISO(s.start); d <= end && g < 4000; d = addDays(d, 1), g++) if (flags(d, s).cpo) cum++;
     r.cumCpo = cum;
-    r.mensu = Math.max(0, r.ouvres - (s.unpaid || 0));
-    r.heures = r.mensu > 0 ? r.mensu * s.hpd + s.hsup : 0;
-    r.salaire = round2(r.heures * s.rate);
-    r.entretien = round2(r.accueil * s.indem);
+    if (s.rule === 'jours') {   // règle d'avant la 2.1.0, gardée pour relire les mois enregistrés avec elle (spec 09, FR-F5-9)
+      r.rule = 'jours';
+      r.mensu = Math.max(0, r.ouvres - (s.unpaid || 0));
+      r.heures = r.mensu > 0 ? r.mensu * s.hpd + s.hsup : 0;
+      r.salaire = round2(r.heures * s.rate);
+      r.entretien = round2(r.accueil * s.indem);
+    } else monthArt111(r, s);
     r.total = round2(r.salaire + r.entretien);
     return r;
+  }
+
+  /* Spec 09 (F5), CCN IDCC 3239 socle assistant maternel, contrat de 52 semaines, accueil du lundi au vendredi :
+     art. 109-1 : H_mens = 5 × h/jour × 52 / 12 + heures en plus ; salaire mensualisé = H_mens × taux ;
+     art. 111 : déduction = salaire mensualisé × heures d'absence non payées / heures prévues du mois
+       (heures prévues = jours du lundi au vendredi du mois, fériés, congés et absences compris, × h/jour + heures en plus) ;
+     art. 114-1 : entretien par heure de présence, au moins 2,65 € par jour travaillé.
+     s.absH : { 'AAAA-MM-JJ': { type: 'am' | 'sans-solde' | 'abs', hours } } ; 'abs' = enfant absent (payé). */
+  var ENT_MIN = 2.65;
+  function monthArt111(r, s) {
+    var absH = s.absH || {}, hpd = s.hpd, jMois = 0, hDays = 0, act = 0, ent = 0;
+    r.days.forEach(function (f) {
+      if (f.w > 5) return;
+      jMois++;
+      var a = absH[f.k], h = a ? Math.min(hpd, Math.max(0, a.hours || 0)) : 0;
+      if (!f.active) { hDays += hpd; return; }
+      if (a && a.type !== 'abs' && !f.cp) hDays += h;
+      if (!f.ouvre || f.cp) return;
+      var pres = f.abs ? 0 : hpd - h;
+      if (pres > 0) { act++; ent += Math.max(ENT_MIN, round2(s.indem / hpd * pres)); }
+    });
+    hDays += (s.unpaid || 0) * hpd;
+    r.rule = 'art111';
+    var hm = 5 * hpd * 52 / 12 + s.hsup;   // non arrondi pour le salaire (40 h : 173,333… h × 5 € = 866,67 €)
+    r.hMens = round2(hm);
+    r.sMens = round2(hm * s.rate);
+    r.hPrevues = round2(jMois * hpd + s.hsup);
+    r.hAbs = hDays >= jMois * hpd ? r.hPrevues : round2(hDays);   // tout le mois absent : plus rien à verser
+    r.deduction = r.hPrevues > 0 ? round2(r.sMens * r.hAbs / r.hPrevues) : 0;
+    r.salaire = Math.max(0, round2(r.sMens - r.deduction));
+    r.heures = Math.max(0, round2(r.hMens - r.hAbs));
+    r.mensu = act; r.accueil = act;
+    r.entretien = round2(ent);
   }
 
   // Période de référence des congés : du 1er juin au 31 mai.
