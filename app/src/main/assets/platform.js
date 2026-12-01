@@ -2,7 +2,7 @@
    app.js n'appelle que cette interface ; une coquille native ajoute son implémentation ici. */
 (function (root) {
   'use strict';
-  var APP_VERSION = '1.8.0';
+  var APP_VERSION = '2.0.0';
   var A = root.Android || null;
   var cap = root.Capacitor && root.Capacitor.isNativePlatform && root.Capacitor.isNativePlatform() && root.Capacitor.getPlatform && root.Capacitor.getPlatform() === 'ios';
   var P = { APP_VERSION: APP_VERSION, target: A ? 'android' : (cap ? 'ios' : 'web') };
@@ -66,6 +66,15 @@
   };
 
   if (IOS) { P.files.exportJSON = IOS.files.exportJSON; P.files.exportBlob = IOS.files.exportBlob; P.share = IOS.share; }
+
+  // Coffre pour « Rester connecté » (spec 08, FR-U1-8) : Android = Keystore via le pont. iOS : greffon Trousseau à choisir (Q4), absent ici.
+  // Web : pas de coffre, le jeton reste dans un cookie HttpOnly posé par l'API (config webCookie).
+  P.secret = A && A.secretSave ? {
+    available: true,
+    save: function (k, v) { return Promise.resolve(A.secretSave(k, v)); },
+    load: function (k) { return Promise.resolve(A.secretLoad(k) || null); },
+    clear: function (k) { return Promise.resolve(A.secretClear(k)); }
+  } : null;
 
   P.canPrint = P.target === 'web';
 

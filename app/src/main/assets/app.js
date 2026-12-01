@@ -158,7 +158,7 @@
     steps = steps || E.missingSteps(P, CH, C, today());
     var o = $('onb');
     if (!steps.length) { o.hidden = true; go('mois'); return; }
-    var step = 0, last = steps.length - 1, dp = P || {}, dq = (P && P.parent2) || {}, dc = CH || {}, dk = C || {
+    var step = 0, last = steps.length - 1, dp = P || (acEmail ? { email: acEmail } : {}), dq = (P && P.parent2) || {}, dc = CH || {}, dk = C || {
       start: legacy && legacy.start || '', taux: legacy && legacy.rate || 5.5, indemnite: legacy && legacy.indem != null ? legacy.indem : 7,
       hpd: legacy && legacy.hpd || 9, hsup: legacy && legacy.hsup != null ? legacy.hsup : 2, enfantsCharge: 0 };
     o.hidden = false;
@@ -198,6 +198,162 @@
       o.hidden = true; go('mois');
     }
     draw();
+  }
+
+  /* ---------- comptes (spec 08, U1 phase 1) : écrans dans le calque #onb ---------- */
+  var AC = window.Account, acEmail = null;
+  var acOn = function () { return !!(AC && AC.enabled()); };
+  var LEGAL = '<h2>Ce que garde notre serveur</h2><p>Ton adresse e-mail, une empreinte de ton mot de passe (jamais le mot de passe lui-même : il ne quitte pas ton appareil) et un journal de sécurité (dates de connexion, adresse IP) gardé 12 mois. Tes données de paie restent sur ton appareil.</p>' +
+    '<p>Finalité : te permettre de te connecter. Base légale : le contrat d\'utilisation du service. Hébergement dans l\'Union européenne. Aucun cookie hors connexion, aucune statistique, aucune publicité.</p>' +
+    '<p>Tes droits : accès, rectification et effacement (Réglages → Compte → Supprimer mon compte, ou la page « supprimer mon compte »). Un compte jamais activé est effacé après 7 jours ; un compte sans connexion pendant 3 ans est effacé après un e-mail d\'avertissement.</p>' +
+    '<h2>Mentions légales</h2><p>Éditeur : [raison sociale, siège, téléphone, capital — à compléter, Q6]. Directeur de la publication : [à compléter]. Hébergeur : [nom, adresse, téléphone — à compléter, Q2]. Contact pour tes données : [adresse e-mail — à compléter].</p>';
+  function pwFld(id, label, ac) {
+    return '<div class="pwf"><label for="' + id + '">' + esc(label) + '<input id="' + id + '" type="password" autocomplete="' + ac + '" maxlength="512" aria-describedby="e-' + id + '"></label>' +
+      '<button type="button" class="show" id="' + id + '-show" aria-pressed="false" aria-controls="' + id + '">Afficher</button><span class="err" id="e-' + id + '"></span></div>';
+  }
+  function wirePw(root) {
+    root.querySelectorAll('.show').forEach(function (b) {
+      b.onclick = function () { var i = $(b.getAttribute('aria-controls')), on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.textContent = on ? 'Masquer' : 'Afficher'; b.setAttribute('aria-pressed', String(on)); };
+    });
+  }
+  var emailFld = function (v, lock) { return '<label for="a-email">E-mail<input id="a-email" type="email" autocomplete="email" inputmode="email" maxlength="254" value="' + esc(v || '') + '" aria-describedby="e-a-email"' + (lock ? ' readonly' : '') + '><span class="err" id="e-a-email"></span></label>'; };
+  var RULES = '<p class="hint" id="a-rules">12 à 128 caractères. Une phrase de plusieurs mots est idéale ; évite les mots de passe courants.</p>';
+  // Bouton occupé pendant l'appel ; une erreur s'affiche sous le champ indiqué ou dans la zone d'alerte.
+  async function busy(btn, fn, errField) {
+    btn.disabled = true;
+    try { await fn(); } catch (x) { if (errField) showErrors(o1(errField, x.message)); else alertMsg(x.message); }
+    finally { if (document.body.contains(btn)) btn.disabled = false; }
+  }
+  var o1 = function (k, v) { var m = {}; m[k] = v; return m; };
+  function alertMsg(t) { var e = $('a-err'); if (e) { e.textContent = t; e.hidden = false; } }
+  var clearLink = function () { if (/\/(activer|reinitialiser|supprimer-mon-compte)\/?$/.test(location.pathname) || location.hash) history.replaceState(null, '', location.pathname.replace(/(activer|reinitialiser|supprimer-mon-compte)\/?$/, '')); };
+
+  function acScreen(v, o) {
+    o = o || {};
+    var ov = $('onb'), back = '<button type="button" id="a-back">Retour</button>';
+    var V = {
+      home: ['Ton compte', '<p style="margin-top:0">Un compte te permettra de retrouver ton dossier sur un autre appareil. Tu peux aussi continuer sans compte : tout reste sur ce téléphone.</p>' +
+        '<div class="stack"><button type="button" class="primary" id="a-go-login">Se connecter</button><button type="button" id="a-go-signup">Créer un compte</button><button type="button" class="link" id="a-skip">Continuer sans compte</button></div>'],
+      signup: ['Créer un compte', emailFld(o.email) + '<p class="hint">Avant de continuer, lis <button type="button" class="link" id="a-legal">la politique de confidentialité et les mentions légales</button>.</p>' +
+        '<div class="bar"><button type="button" class="primary" id="a-send">Recevoir le lien</button>' + back + '</div>'],
+      sent: ['Vérifie ta boîte mail', '<p class="alert good" role="status" id="a-msg">' + esc(o.msg) + '</p><p class="alert bad" role="alert" id="a-err" hidden></p>' +
+        '<div class="bar">' + (o.resend ? '<button type="button" id="a-resend" disabled>Renvoyer le lien</button>' : '') + back + '</div>'],
+      password: [o.reset ? 'Nouveau mot de passe' : 'Choisir le mot de passe', emailFld(o.email, true) + RULES + pwFld('a-pw1', 'Mot de passe', 'new-password') + pwFld('a-pw2', 'Confirmer le mot de passe', 'new-password') +
+        '<div class="bar"><button type="button" class="primary" id="a-setpw">' + (o.reset ? 'Enregistrer le mot de passe' : 'Activer mon compte') + '</button></div>'],
+      invalid: ['Lien expiré', '<p class="alert bad" role="alert" id="a-msg">Ce lien n\'est plus valable</p><div class="bar"><button type="button" class="primary" id="a-again">Recevoir un nouveau lien</button>' + back + '</div>'],
+      login: ['Se connecter', (o.msg ? '<p class="alert good" role="status" id="a-msg">' + esc(o.msg) + '</p>' : '') + emailFld(o.email) + pwFld('a-pw', 'Mot de passe', 'current-password') +
+        (AC.canRemember() ? '<label class="chk"><input type="checkbox" id="a-remember"> Rester connecté</label>' : '') + '<p class="alert bad" role="alert" id="a-err" hidden></p>' +
+        '<div class="bar"><button type="button" class="primary" id="a-login">Se connecter</button><button type="button" class="link" id="a-forgot">Mot de passe oublié ?</button>' + back + '</div>'],
+      forgot: ['Mot de passe oublié', emailFld(o.email) + '<p class="hint">Tu recevras un lien valable 1 h. Tes données sur ce téléphone ne changent pas.</p><div class="bar"><button type="button" class="primary" id="a-send">Recevoir le lien</button>' + back + '</div>'],
+      del: ['Supprimer mon compte', (o.token ? '<p style="margin-top:0">Ton compte et ses données sur notre serveur seront supprimés. Les données enregistrées sur tes appareils ne sont pas touchées.</p><p class="alert bad" role="alert" id="a-err" hidden></p><div class="bar"><button type="button" class="danger" id="a-delok">Supprimer définitivement mon compte</button></div>'
+        : emailFld(o.email) + '<p class="hint">Tu recevras un lien de confirmation valable 1 h.</p><div class="bar"><button type="button" class="primary" id="a-send">Recevoir le lien de confirmation</button></div>')],
+      done: ['Paie Assmat', '<p class="alert good" role="status" id="a-msg">' + esc(o.msg) + '</p><div class="bar"><button type="button" class="primary" id="a-continue">Continuer</button></div>'],
+      legal: ['Confidentialité et mentions légales', LEGAL + '<div class="bar">' + back + '</div>']
+    }[v];
+    ov.hidden = false;
+    ov.innerHTML = '<div class="wrap"><header>' + illu('bienvenue') + '<h1>' + esc(V[0]) + '</h1></header><section class="panel stack" id="acv-' + v + '">' + V[1] + '</section></div>';
+    wirePw(ov);
+    var on = function (id, f) { if ($(id)) $(id).onclick = f; };
+    var em = function () { return AC.normEmail(val('a-email')); };
+    var mailOk = function () { var e = AC.checkEmail(val('a-email')); return showErrors(e ? { 'a-email': e } : {}); };
+    on('a-back', function () { if (o.close) { ov.hidden = true; ov.innerHTML = ''; } else acScreen(o.back || 'home', { email: o.email }); });
+    on('a-go-login', function () { acScreen('login'); });
+    on('a-go-signup', function () { acScreen('signup'); });
+    on('a-skip', function () { Platform.prefs.set('noAccount', '1'); ov.hidden = true; enter(); });
+    on('a-legal', function () { acScreen('legal', { back: 'signup', email: val('a-email') }); });
+    on('a-continue', function () { acScreen('home'); });
+    if (v === 'signup' || v === 'forgot' || (v === 'del' && !o.token)) on('a-send', function () {
+      if (!mailOk()) return; var e = em();
+      busy(this, async function () {
+        var r = await (v === 'signup' ? AC.signup(e) : v === 'forgot' ? AC.forgot(e) : AC.deleteRequest(e));
+        acScreen('sent', { msg: r.message, email: e, resend: v === 'signup', back: v === 'del' ? 'del' : v });
+      }, 'a-email');
+    });
+    if ($('a-resend')) setTimeout(function () { var b = $('a-resend'); if (b) b.disabled = false; }, 60000);
+    on('a-resend', function () { busy(this, async function () { var r = await AC.signup(o.email); $('a-msg').textContent = r.message; $('a-resend').disabled = true; setTimeout(function () { var b = $('a-resend'); if (b) b.disabled = false; }, 60000); }); });
+    on('a-again', function () { acScreen(o.reset ? 'forgot' : 'signup', { email: o.email }); });
+    on('a-setpw', function () {
+      var p1 = $('a-pw1').value, p2 = $('a-pw2').value, e1 = AC.checkPassword(p1);
+      if (!showErrors(e1 ? { 'a-pw1': e1 } : p1 !== p2 ? { 'a-pw2': 'Les deux mots de passe ne sont pas identiques' } : {})) return;
+      busy(this, async function () {
+        try { await (o.reset ? AC.reset(o.token, o.email, p1) : AC.activate(o.token, o.email, p1)); }
+        catch (x) { if (x.code === 'lien_invalide') { acScreen('invalid', { email: o.email, reset: o.reset }); return; } throw x; }
+        clearLink();
+        acScreen('login', { email: o.email, msg: o.reset ? 'Mot de passe changé, connecte-toi.' : 'Compte activé, connecte-toi.' });
+      }, 'a-pw1');
+    });
+    on('a-forgot', function () { acScreen('forgot', { email: val('a-email'), back: 'login' }); });
+    on('a-login', function () {
+      if (!mailOk()) return; var pw = $('a-pw').value;
+      if (!pw) { showErrors({ 'a-pw': 'Mot de passe obligatoire' }); return; }
+      $('a-err').hidden = true;
+      busy(this, async function () { var r = await AC.login(em(), pw, $('a-remember') && $('a-remember').checked); await afterLogin(r.email); });
+    });
+    on('a-delok', function () {
+      busy(this, async function () {
+        try { await AC.deleteConfirm(o.token); } catch (x) { if (x.code === 'lien_invalide') { acScreen('invalid', {}); return; } throw x; }
+        clearLink(); acScreen('done', { msg: 'Ton compte et ses données sur notre serveur sont supprimés.' });
+      });
+    });
+    var f = ov.querySelector('input:not([readonly])'); if (f) f.focus();
+  }
+  // Après connexion : e-mail du compte proposé à l'étape Parent (FR-U1-9) ou ajouté au profil existant qui n'en a pas (FR-U1-10).
+  async function afterLogin(email) {
+    acEmail = email; $('onb').hidden = true; $('onb').innerHTML = ''; clearLink();
+    if (P && !P.email && dbOK) { P = Object.assign({}, P, { email: email }); try { await DB.put('profile', P); } catch (e) { warnDB(e); } }
+    enter();
+  }
+  // Lien reçu par e-mail ouvert dans l'appli web : /activer#jeton, /reinitialiser#jeton, /supprimer-mon-compte#jeton (FR-U1-4, 15, 18).
+  function openLink() {
+    var m = /\/(activer|reinitialiser|supprimer-mon-compte)\/?$/.exec(location.pathname), tok = location.hash.slice(1);
+    if (!m) return false;
+    if (m[1] === 'supprimer-mon-compte') { acScreen('del', { token: tok || null }); return true; }
+    var reset = m[1] === 'reinitialiser';
+    if (!tok) { acScreen(reset ? 'forgot' : 'signup'); return true; }
+    AC.tokenInfo(tok, reset ? 'reset' : 'activate').then(function (r) { acScreen('password', { token: tok, email: r.email, reset: reset }); })
+      .catch(function () { acScreen('invalid', { reset: reset }); });
+    return true;
+  }
+  function accountPanel() {
+    if (!acOn()) return '';
+    if (!AC.connected()) return '<section class="panel" id="ac"><h2>Compte</h2><p class="hint" style="margin-top:0">Aucun compte sur cet appareil. Tes données restent ici.</p><div class="bar"><button type="button" class="primary" id="ac-login">Se connecter</button><button type="button" id="ac-signup">Créer un compte</button></div></section>';
+    return '<section class="panel" id="ac"><h2>Compte</h2><p style="margin-top:0">Connecté avec <b id="ac-email">' + esc(AC.email()) + '</b>.</p>' +
+      '<div class="bar"><button type="button" id="ac-pw">Changer le mot de passe</button><button type="button" id="ac-out">Se déconnecter</button><button type="button" id="ac-out-all">Se déconnecter de tous les appareils</button><button type="button" class="danger" id="ac-del">Supprimer mon compte</button><button type="button" class="link" id="ac-legal">Confidentialité et mentions légales</button></div>' +
+      '<div id="ac-zone" class="stack"></div><p class="alert bad" role="alert" id="a-err" hidden></p><p class="ok" id="ac-msg" role="status"></p></section>';
+  }
+  function wireAccountPanel() {
+    if (!$('ac')) return;
+    var on = function (id, f) { if ($(id)) $(id).onclick = f; }, z = $('ac-zone');
+    var done = function (m) { z.innerHTML = ''; $('ac-msg').textContent = m; };
+    on('ac-login', function () { acScreen('login', { close: true }); });
+    on('ac-signup', function () { acScreen('signup', { close: true }); });
+    on('ac-legal', function () { acScreen('legal', { close: true }); });
+    on('ac-out', function () { busy(this, async function () { await AC.logout(); Platform.prefs.set('noAccount', ''); acScreen('home'); }); });
+    on('ac-out-all', function () { busy(this, async function () { await AC.logoutAll(); Platform.prefs.set('noAccount', ''); acScreen('home'); }); });
+    on('ac-pw', function () {
+      z.innerHTML = pwFld('ac-old', 'Mot de passe actuel', 'current-password') + RULES + pwFld('ac-new1', 'Nouveau mot de passe', 'new-password') + pwFld('ac-new2', 'Confirmer le nouveau mot de passe', 'new-password') +
+        '<div class="bar"><button type="button" class="primary" id="ac-pw-ok">Enregistrer</button><button type="button" id="ac-cancel">Annuler</button></div>';
+      wirePw(z); $('ac-old').focus(); on('ac-cancel', function () { z.innerHTML = ''; });
+      on('ac-pw-ok', function () {
+        var a = $('ac-old').value, b = $('ac-new1').value, e1 = AC.checkPassword(b);
+        if (!showErrors(!a ? { 'ac-old': 'Mot de passe obligatoire' } : e1 ? { 'ac-new1': e1 } : b !== $('ac-new2').value ? { 'ac-new2': 'Les deux mots de passe ne sont pas identiques' } : {})) return;
+        busy(this, async function () { await AC.changePassword(a, b); done('Mot de passe changé. Un e-mail de confirmation t\'a été envoyé.'); }, 'ac-old');
+      });
+    });
+    on('ac-del', function () {
+      z.innerHTML = '<p class="alert bad">Supprimer ton compte ? Il sera effacé avec ses données sur notre serveur. Cette action est définitive.</p>' + pwFld('ac-delpw', 'Mot de passe', 'current-password') +
+        '<label class="chk"><input type="checkbox" id="ac-del-local"> Effacer aussi les données de ce téléphone</label><div class="bar"><button type="button" class="danger" id="ac-del-yes">Oui, supprimer mon compte</button><button type="button" id="ac-cancel">Annuler</button></div>';
+      wirePw(z); $('ac-delpw').focus(); on('ac-cancel', function () { z.innerHTML = ''; });
+      on('ac-del-yes', function () {
+        var pw = $('ac-delpw').value, local = $('ac-del-local').checked;
+        if (!pw) { showErrors({ 'ac-delpw': 'Mot de passe obligatoire' }); return; }
+        busy(this, async function () {
+          await AC.deleteAccount(pw); Platform.prefs.set('noAccount', '');
+          if (local) { try { await DB.clearAll(); } catch (e) { warnDB(e); } P = CH = C = null; ST = { id: 'main', migrated: true }; S.cp = new Set(); S.abs = new Set(); S.unp = {}; S.months = {}; S.payments = []; S.leave = {}; await saveSettings({ migrated: true }); $('screen').innerHTML = ''; }
+          acScreen('done', { msg: 'Ton compte et ses données sur notre serveur sont supprimés.' + (local ? ' Les données de ce téléphone aussi.' : ' Tes données restent sur ce téléphone.') });
+        }, 'ac-delpw');
+      });
+    });
   }
 
   /* ---------- navigation ---------- */
@@ -535,10 +691,12 @@
       '<p class="hint" style="margin:0">L\'adresse et les dates de naissance ne sont jamais partagées.</p></div></section>' +
       '<section class="panel"><h2>Sauvegarde et restauration</h2>' + illu('sauvegarde') + '<p class="hint" style="margin-top:0" id="bk-info">' + lb + '</p><div class="bar"><button type="button" class="primary" id="bk-exp">Exporter (JSON)</button><button type="button" id="bk-imp">Importer…</button></div>' +
       '<input type="file" id="bk-file" accept="application/json,.json" hidden><div id="bk-prev" class="stack" style="margin-top:12px"></div><p class="ok" id="bk-msg" role="status"></p></section>' +
+      accountPanel() +
       '<section class="panel"><h2>Stockage et confidentialité</h2><p class="hint" id="persist-info" style="margin-top:0">Stockage persistant : …</p><div class="bar"><button type="button" id="priv-open" aria-expanded="false" aria-controls="privacy">Confidentialité</button></div>' +
-      '<div id="privacy" hidden><p>Toutes tes données (profil, enfant, contrat, jours, paiements) sont enregistrées uniquement sur cet appareil. Aucune donnée ne quitte jamais ton appareil : aucun compte, aucun serveur, aucune statistique, aucun suivi. L\'appli fonctionne hors ligne.</p><p>Seules tes sauvegardes JSON exportées et le message que tu choisis de partager sortent de l\'appli, à ta demande.</p><p>Le second parent figure dans la sauvegarde JSON, jamais dans les messages ni les récapitulatifs partagés.</p><p>Outil de calcul indicatif, pas un avis juridique.</p></div></section>' +
+      '<div id="privacy" hidden><p>' + (acOn() ? 'Toutes tes données de paie (profil, enfant, contrat, jours, paiements) sont enregistrées sur cet appareil. Si tu crées un compte, notre serveur garde seulement ton adresse e-mail, une empreinte de ton mot de passe (jamais le mot de passe lui-même) et un journal de connexion. Aucune statistique, aucun suivi. L\'appli fonctionne hors ligne.' : 'Toutes tes données (profil, enfant, contrat, jours, paiements) sont enregistrées uniquement sur cet appareil. Aucune donnée ne quitte jamais ton appareil : aucun compte, aucun serveur, aucune statistique, aucun suivi. L\'appli fonctionne hors ligne.') + '</p><p>Seules tes sauvegardes JSON exportées et le message que tu choisis de partager sortent de l\'appli, à ta demande.</p><p>Le second parent figure dans la sauvegarde JSON, jamais dans les messages ni les récapitulatifs partagés.</p><p>Outil de calcul indicatif, pas un avis juridique.</p></div></section>' +
       '<section class="panel"><h2>Zone sensible</h2><div id="del-zone"><button type="button" class="danger" id="del-ask">Tout supprimer</button></div></section>' +
       '<p class="hint">Paie Assmat <span id="app-version">' + Platform.APP_VERSION + '</span> — outil de calcul indicatif, pas un avis juridique.</p></div>';
+    wireAccountPanel();
     $('priv-open').onclick = function () { var p = $('privacy'); p.hidden = !p.hidden; this.setAttribute('aria-expanded', String(!p.hidden)); };
     Platform.persistence().then(function (r) {
       var el = $('persist-info'); if (!el) return;
@@ -623,14 +781,23 @@
   }
 
   /* ---------- démarrage ---------- */
+  function enter() {
+    var miss = E.missingSteps(P, CH, C, today());
+    if (!P && !CH && !C && !legacy && Platform.prefs.get('lastBackupAt')) restoreFirst(); else if (miss.length) onboarding(miss); else go('mois');
+  }
   document.querySelectorAll('#tabs button').forEach(function (b) { b.onclick = function () { if (C) go(b.dataset.tab); }; });
   (async function () {
     await Platform.ready;
     try { await DB.open(); dbOK = true; await loadAll(); await migrateLegacy(); await loadAll(); if (!C && !legacy) legacy = await DB.get('state', 'main') || null; }
     catch (e) { dbOK = false; }
     var t = new Date(); if (!C) { S.year = t.getFullYear(); S.month = t.getMonth() + 1; } else { S.year = t.getFullYear(); S.month = t.getMonth() + 1; }
-    var miss = E.missingSteps(P, CH, C, today());
-    if (!P && !CH && !C && !legacy && Platform.prefs.get('lastBackupAt')) restoreFirst(); else if (miss.length) onboarding(miss); else go('mois');
+    // Comptes (spec 08) : désactivés si config.js n'a pas d'adresse d'API ; sinon écran Compte sans session gardée (FR-U1-1).
+    if (acOn()) window.addEventListener('hashchange', function () { if (location.hash.length > 1) openLink(); });
+    if (!acOn()) enter();
+    else if (openLink()) { /* lien reçu par e-mail */ }
+    else if (AC.restored()) { acEmail = AC.restored(); enter(); AC.revalidate().then(function (ok) { if (!ok) acScreen('login', { email: acEmail, msg: 'Ta session a expiré, reconnecte-toi.' }); }); }
+    else if (Platform.prefs.get('noAccount') === '1') enter();
+    else acScreen('home');
     Platform.registerServiceWorker(function (apply) {
       var b = $('banner'); if (!b || !b.hidden) return; b.hidden = false;
       b.innerHTML = 'Nouvelle version disponible. <button type="button" id="upd">Mettre à jour</button>';

@@ -15,6 +15,13 @@ jobs:
           node-version: '22'
       - name: Tests du moteur
         run: node --test tests/*.test.js
+      # API des comptes (spec 08) : tests sur PostgreSQL embarqué (PGlite), dépendances figées par package-lock.json.
+      - name: Tests de l'API des comptes
+        working-directory: server
+        run: |
+          npm ci
+          npm audit --omit=dev --audit-level=high
+          node --test test/*.test.js
   build:
     needs: test
     runs-on: ubuntu-latest

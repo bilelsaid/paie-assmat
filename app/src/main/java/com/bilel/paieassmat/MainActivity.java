@@ -1,6 +1,9 @@
 package com.bilel.paieassmat;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -20,6 +23,11 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 import java.util.HashMap;
 
 public class MainActivity extends Activity {
@@ -88,6 +96,30 @@ public class MainActivity extends Activity {
         web.saveState(out);
     }
 
+
+    // Coffre « Rester connecté » (spec 08, FR-U1-8) : clé AES-GCM non exportable dans l'Android Keystore ;
+    // seul le texte chiffré est écrit dans les préférences de l'appli. Seule la clé « refresh » est acceptée.
+    private static final String KS_ALIAS = "paie-assmat-session", SECRET_PREFS = "paie.secret";
+
+    private SecretKey secretKey() throws Exception {
+        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        if (ks.containsAlias(KS_ALIAS)) return ((KeyStore.SecretKeyEntry) ks.getEntry(KS_ALIAS, null)).getSecretKey();
+        KeyGenerator g = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        g.init(new KeyGenParameterSpec.Builder(KS_ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256).build());
+        return g.generateKey();
+    }
+
+    private static boolean secretName(String k) {
+        return "refresh".equals(k);
+    }
+
+    private SharedPreferences secretPrefs() {
+        return getSharedPreferences(SECRET_PREFS, MODE_PRIVATE);
+    }
+
     private void callJs(final String js) {
         runOnUiThread(new Runnable() {
             @Override
@@ -153,6 +185,41 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        @JavascriptInterface
+        public boolean secretSave(String k, String v) {
+            if (!secretName(k) || v == null || v.length() > 200) return false;
+            try {
+                Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+                c.init(Cipher.ENCRYPT_MODE, secretKey());
+                String out = Base64.encodeToString(c.getIV(), Base64.NO_WRAP) + ":" +
+                        Base64.encodeToString(c.doFinal(v.getBytes(StandardCharsets.UTF_8)), Base64.NO_WRAP);
+                return secretPrefs().edit().putString(k, out).commit();
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public String secretLoad(String k) {
+            if (!secretName(k)) return null;
+            String s = secretPrefs().getString(k, null);
+            if (s == null) return null;
+            try {
+                String[] p = s.split(":", 2);
+                Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+                c.init(Cipher.DECRYPT_MODE, secretKey(), new GCMParameterSpec(128, Base64.decode(p[0], Base64.NO_WRAP)));
+                return new String(c.doFinal(Base64.decode(p[1], Base64.NO_WRAP)), StandardCharsets.UTF_8);
+            } catch (Exception e) {
+                secretPrefs().edit().remove(k).apply();
+                return null;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean secretClear(String k) {
+            return secretName(k) && secretPrefs().edit().remove(k).commit();
+        }
+
         @JavascriptInterface
         public void exportFile(final String name, final String json) {
             runOnUiThread(new Runnable() {
