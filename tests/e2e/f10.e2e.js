@@ -21,6 +21,8 @@ const gotoYear2026 = async (pg) => { await pg.click('[data-tab=annee]'); while (
 
 (async () => {
   const b = await chromium.launch(), errs = [];
+  // Sections repliables (spec 10, C3) : ce parcours vérifie les contenus, il garde les sections dépliées (comportement par défaut testé dans sections.e2e.js).
+  { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.addInitScript(() => { window.PAIE_UNFOLD = true; }); return c; }; }
   // ---------- A. web
   const sA = await serve(assets, 8795);
   { const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true, serviceWorkers: 'block' }), pg = await ctx.newPage(); pg.__u = 'http://localhost:8795/';

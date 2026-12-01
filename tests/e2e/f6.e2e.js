@@ -10,6 +10,8 @@ const srv = http.createServer((q, res) => { let p = q.url.split('?')[0]; if (p =
 (async () => {
   await new Promise(r => srv.listen(8791, r));
   const b = await chromium.launch(), errs = [];
+  // Sections repliables (spec 10, C3) : ce parcours vérifie les contenus, il garde les sections dépliées (comportement par défaut testé dans sections.e2e.js).
+  { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.addInitScript(() => { window.PAIE_UNFOLD = true; }); return c; }; }
   for (const vp of [{ width: 390, height: 800 }, { width: 1280, height: 900 }]) {
     const ctx = await b.newContext({ viewport: vp, serviceWorkers: 'block' }), pg = await ctx.newPage();
     pg.on('pageerror', e => errs.push(e.message));

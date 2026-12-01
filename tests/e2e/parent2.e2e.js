@@ -13,6 +13,8 @@ const profile = (pg) => pg.evaluate(() => DB.get('profile', 'main'));
 (async () => {
   await new Promise(r => srv.listen(8792, r));
   const b = await chromium.launch(), errs = [];
+  // Sections repliables (spec 10, C3) : ce parcours vérifie les contenus, il garde les sections dépliées (comportement par défaut testé dans sections.e2e.js).
+  { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.addInitScript(() => { window.PAIE_UNFOLD = true; }); return c; }; }
   const fresh = async () => { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }), pg = await ctx.newPage();
     pg.on('pageerror', e => errs.push(e.message)); await pg.goto(U); await pg.waitForSelector('#onb:not([hidden])'); return { ctx, pg }; };
 

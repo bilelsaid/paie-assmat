@@ -839,6 +839,21 @@
     $('restore-skip').onclick = function () { o.innerHTML = ''; onboarding(); };
   }
 
+  /* ---------- sections repliables (spec 10, C3) : onglets Mois, Année, Réglages ; état gardé pendant la session ---------- */
+  var OPEN = {};
+  function fold() {
+    $('screen').querySelectorAll('section.panel>h2,.tbl>.th').forEach(function (h) {
+      if (h.querySelector('.fold')) return;
+      var box = h.parentNode, k = h.textContent.split(' — ')[0], b = document.createElement('button');
+      var set = function (o) { box.classList.toggle('shut', !o); b.setAttribute('aria-expanded', String(o)); };
+      b.type = 'button'; b.className = 'fold'; b.innerHTML = h.innerHTML; h.innerHTML = ''; h.appendChild(b);
+      set(window.PAIE_UNFOLD || !!OPEN[k]);
+      b.onclick = function () { OPEN[k] = !OPEN[k]; set(OPEN[k]); };
+    });
+  }
+  var _uM = updMois, _sA = sAnnee, _sR = sReglages;
+  updMois = function () { _uM(); fold(); }; sAnnee = function () { _sA(); fold(); }; sReglages = function () { _sR(); fold(); };
+
   /* ---------- démarrage ---------- */
   function enter() {
     var miss = E.missingSteps(P, CH, C, today());

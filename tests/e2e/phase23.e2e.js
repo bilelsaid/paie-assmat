@@ -20,6 +20,8 @@ const fakeInit = `(${function (mk) {
 
 (async () => {
   const b = await chromium.launch();
+  // Sections repliables (spec 10, C3) : ce parcours vérifie les contenus, il garde les sections dépliées (comportement par défaut testé dans sections.e2e.js).
+  { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.addInitScript(() => { window.PAIE_UNFOLD = true; }); return c; }; }
   // ---- A. web : CSP
   const sA = await serve(assets, 8781);
   { const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }); const pg = await ctx.newPage(); const errs = [];
