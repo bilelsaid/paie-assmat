@@ -9,8 +9,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); 
 const serve = (dir, port) => new Promise(r => { const s = http.createServer((q, res) => { let p = q.url.split('?')[0]; if (p === '/') p = '/index.html';
   try { res.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-cache' }); res.end(fs.readFileSync(path.join(dir, p))); } catch (e) { res.writeHead(404); res.end(); } }).listen(port, () => r(s)); });
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'f10-'));
+const { checkPdf } = require('../helpers/pdf-check');   // qpdf s'il est installé, sinon contrôle de structure en JS
 const pdfText = (buf) => { const f = path.join(tmp, 'x' + Math.random() + '.pdf'); fs.writeFileSync(f, buf);
-  return { qpdf: cp.spawnSync('qpdf', ['--check', f]).status, text: cp.execFileSync('pdftotext', ['-layout', f, '-'], { encoding: 'utf8' }).replace(/[  ]/g, ' ').replace(/[ \t]+/g, ' ') }; };
+  return { qpdf: checkPdf(buf).ok ? 0 : 1, text: cp.execFileSync('pdftotext', ['-enc', 'UTF-8', '-layout', f, '-'], { encoding: 'utf8' }).replace(/[  ]/g, ' ').replace(/[ \t]+/g, ' ') }; };
 const pngSize = (b) => ({ sig: b.slice(0, 8).toString('hex'), w: b.readUInt32BE(16), h: b.readUInt32BE(20) });
 const seed = async (pg) => { await pg.goto(pg.__u); await pg.waitForSelector('#onb:not([hidden])');
   await pg.evaluate(async (d) => { await DB.open(); await DB.restore(Object.assign({}, d, { profile: Object.assign({}, d.profile, { nannyName: 'Mme Dupont' }) }), 'replace'); }, ref);
@@ -32,8 +33,9 @@ const gotoYear2026 = async (pg) => { await pg.click('[data-tab=annee]'); while (
     const dl = async (sel) => { const [d] = await Promise.all([pg.waitForEvent('download'), pg.click(sel)]); const f = path.join(tmp, d.suggestedFilename()); await d.saveAs(f); return { name: d.suggestedFilename(), buf: fs.readFileSync(f) }; };
     let r = await dl('#pdf-month'); let t = pdfText(r.buf);
     ok(r.name === 'paie-assmat-2026-09.pdf', 'TP4 web FR-F10-6 : nom ' + r.name);
-    ok(t.qpdf === 0, 'TP4 web : PDF valide (qpdf --check)');
-    ok(['902,00 €', '119,00 €', '1 021,00 €', 'Mme Dupont', 'Septembre 2026', 'Montants indicatifs'].every(s => t.text.includes(s)), 'TP4 web FR-F10-1/2/8 : contenu du PDF de septembre');
+    ok(t.qpdf === 0, 'TP4 web : PDF valide (qpdf ou contrôle de structure)');
+    // Calcul en direct de septembre 2026 avec la règle de la 2.1.0 (spec 09, D1 et FR-F5-5) : 888,47 € + 119,00 € = 1 007,47 €.
+    ok(['888,47 €', '119,00 €', '1 007,47 €', 'Mme Dupont', 'Septembre 2026', 'Montants indicatifs'].every(s => t.text.includes(s)), 'TP4 web FR-F10-1/2/8 : contenu du PDF de septembre');
     ok(!/Camille|Dupont,|Exempleville|example\.org|06 12/.test(t.text.replace('Mme Dupont', '')), 'TP1 web FR-F10-3 : aucune identité (adresse, e-mail, téléphone, prénom)');
     r = await dl('#png-month'); const s = pngSize(r.buf);
     ok(r.name === 'paie-assmat-2026-09.png' && s.sig === '89504e470d0a1a0a' && s.w === 1240 && s.h === 1754, 'TP5 web FR-F10-7 : PNG mensuel ' + s.w + '×' + s.h);
