@@ -18,7 +18,7 @@ Les onglets Mois, Année et Réglages sont longs sur téléphone. Chaque bloc à
 ## Exigences non fonctionnelles
 
 - **NFR-C3-1** Accessibilité WCAG 2.2 AA : titre-bouton atteignable au clavier, focus visible, cible ≥ 24 px, état annoncé (`aria-expanded`).
-- **NFR-C3-2** Poids : budgets inchangés (TR1 < 150 Ko, T5 < 160 Ko).
+- **NFR-C3-2** Poids : supprimée le 2026-12-02 : plus de budget de poids pour l'appli (décision du demandeur).
 
 ## Tests
 
