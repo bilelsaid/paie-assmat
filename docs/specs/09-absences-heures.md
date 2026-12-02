@@ -124,7 +124,7 @@ La fiche DREETS écrit 123,80 € (centime tronqué) ; l'appli arrondit au centi
 | NFR-F5-1 | Exactitude | 100 % des exemples de la section Calcul justes au centime (tests unitaires) |
 | NFR-F5-2 | Saisie | Matinée enregistrée en 3 touchers au plus depuis l'écran Mois |
 | NFR-F5-3 | Performance | Recalcul du mois < 50 ms après une saisie, sur le poste de test |
-| NFR-F5-4 | Poids | HTML + CSS + JS < 150 Ko (test TR1, spec 03 NFR-X-2) et tous les fichiers < 160 Ko (test T5, spec 02 NFR-1) ; budgets relevés le 2026-12-01 (140 et 150 Ko avant), décision du demandeur |
+| NFR-F5-4 | Poids | Supprimée le 2026-12-02 : plus de budget de poids pour l'appli (décision du demandeur) |
 | NFR-F5-5 | Accessibilité | WCAG 2.2 AA : panneau d'absence au clavier, focus piégé puis rendu au jour, champs nommés, cibles ≥ 24 px, pas de défilement horizontal à 320 px |
 | NFR-F5-6 | Hors ligne | Aucun appel réseau ajouté |
 | NFR-F5-7 | Compatibilité | Sauvegarde 2.0.0 (schéma 2) importée sans perte ; une version ≤ 2.0.0 refuse une sauvegarde 2.1.0 (schéma 3) avec son message actuel |

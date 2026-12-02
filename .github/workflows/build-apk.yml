@@ -13,6 +13,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # Outils PDF pour exécuter les tests du récapitulatif (pdftotext) et vérifier les PDF avec qpdf en plus du contrôle JS.
+      - name: Outils PDF des tests (poppler-utils, qpdf)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils qpdf
       - name: Tests du moteur
         run: node --test tests/*.test.js
       # API des comptes (spec 08) : tests sur PostgreSQL embarqué (PGlite), dépendances figées par package-lock.json.

@@ -25,6 +25,8 @@ const PW = 'le chat dort sur le canapé', PW2 = 'trois pommes vertes au soleil';
   await new Promise(r => srv.listen(PORT, r));
   const link = async (to) => { await api.idle(); const m = mailer.last(to); return m && (m.text.match(/http:\/\/localhost:\d+\/[a-z-]+#[A-Za-z0-9_-]{43}/) || [])[0]; };
   const b = await chromium.launch(), errs = [];
+  // Sections repliables (spec 10, C3) : ce parcours vérifie les contenus, il garde les sections dépliées (comportement par défaut testé dans sections.e2e.js).
+  { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.addInitScript(() => { window.PAIE_UNFOLD = true; }); return c; }; }
   const fresh = async (cfg) => {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
     await ctx.addInitScript((c) => { window.PAIE_CONFIG = c; }, Object.assign({ apiBase: '/v1', webCookie: true, pbkdf2Iterations: 600000 }, cfg || {}));

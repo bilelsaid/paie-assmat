@@ -17,8 +17,8 @@ Lien fixe vers la dernière version, sans compte GitHub (à ouvrir dans le navig
 Après la fusion dans `main` (section `## Version X.Y.Z` présente ci-dessous, version identique dans `platform.js` et `build.gradle`), pousse l'étiquette depuis ton poste :
 
 ```
-git tag v2.2.1
-git push origin v2.2.1
+git tag v2.3.0
+git push origin v2.3.0
 ```
 
 La CI (Build APK) teste, construit l'APK signé, puis crée la Release « Paie Assmat X.Y.Z » avec `paie-assmat.apk` et son empreinte. Elle refuse de publier si l'étiquette ne correspond pas à la version, sans la clé de signature réelle, ou si la Release existe déjà. Spec : [`docs/specs/07-release-github.md`](docs/specs/07-release-github.md).
@@ -33,6 +33,9 @@ Stockées dans les données de l'appli (IndexedDB). Elles restent sur le télép
 mais sont supprimées si tu désinstalles l'appli ou si tu effaces ses données.
 
 Documentation et spécifications : voir [`docs/`](docs/README.md). Toutes les fonctionnalités et leur statut : [`docs/specs/SPEC.md`](docs/specs/SPEC.md).
+
+## Version 2.3.0 — sections repliables (C3)
+Dans les onglets **Mois**, **Année** et **Réglages**, chaque bloc à titre (Mois, Calendrier du mois, Récapitulatif, Calcul de la paie, Mois enregistrés, Partager le résultat, tableaux de l'année, Profil du parent, Second parent, Enfant, Contrat et tarifs…) est replié par défaut : seul son titre s'affiche, avec un chevron (▸ / ▾). Toucher le titre déplie le bloc, le toucher de nouveau le replie ; le contenu déplié est identique à la 2.2.1. Un bloc déplié le reste pendant la session, même quand le calcul se met à jour ; au lancement suivant, tout est replié. Les boutons Enregistrer, PDF et image restent toujours visibles. Le texte d'aide de l'écran Mois cite aussi les absences en heures et les congés au-delà des droits (déduits sauf anticipation accordée). Spec [`docs/specs/10-sections-repliables.md`](docs/specs/10-sections-repliables.md). e2e `node tests/e2e/sections.e2e.js`.
 
 ## Version 2.2.1 — formules expliquées dans le calcul de la paie (F5)
 Dans « Calcul de la paie du mois », les lignes **Heures prévues du mois**, **Déduction (art. 111)** et **Heures normales (Pajemploi)** ont un bouton **i** : il affiche la formule avec les chiffres du mois (par exemple 21 jours × 9 h + 2 h = 191 h ; 1 083,50 € × 3 h ÷ 191 h = 17,02 € ; 197 h − 3 h = 194 h) et le nom de l'article de la convention collective IDCC 3239 en lien direct vers Légifrance (« Article 111 – Déduction des périodes d'absence », « Article 109-1 – Calcul du salaire mensuel brut de base »). Spec [`docs/specs/09-absences-heures.md`](docs/specs/09-absences-heures.md), FR-F5-15. e2e `node tests/e2e/absences.e2e.js`.

@@ -304,13 +304,13 @@
     });
     var f = ov.querySelector('input:not([readonly])'); if (f) f.focus();
   }
-  // Après connexion : e-mail du compte proposé à l'étape Parent (FR-U1-9) ou ajouté au profil existant qui n'en a pas (FR-U1-10).
+  // Après connexion : e-mail du compte (FR-U1-9, 10).
   async function afterLogin(email) {
     acEmail = email; $('onb').hidden = true; $('onb').innerHTML = ''; clearLink();
     if (P && !P.email && dbOK) { P = Object.assign({}, P, { email: email }); try { await DB.put('profile', P); } catch (e) { warnDB(e); } }
     enter();
   }
-  // Lien reçu par e-mail ouvert dans l'appli web : /activer#jeton, /reinitialiser#jeton, /supprimer-mon-compte#jeton (FR-U1-4, 15, 18).
+  // Lien reçu par e-mail (FR-U1-4, 15, 18).
   function openLink() {
     var m = /\/(activer|reinitialiser|supprimer-mon-compte)\/?$/.exec(location.pathname), tok = location.hash.slice(1);
     if (!m) return false;
@@ -426,7 +426,7 @@
 
   /* ---------- écran Mois ---------- */
   function sMois() {
-    $('screen').innerHTML = '<div class="stack"><header><h1>Paie du mois</h1><p class="sub">Marque les congés payés : jours ouvrés, jours ouvrables (CPO) et montant à verser sont calculés. Les données restent sur ce téléphone.</p></header>' +
+    $('screen').innerHTML = '<div class="stack"><header><h1>Paie du mois</h1><p class="sub">Marque les congés payés et les absences en heures : déductions (absences non payées, congés au-delà des droits sauf anticipation accordée) et montant à verser sont calculés. Les données restent sur ce téléphone.</p></header>' +
       '<section class="panel"><h2>Mois</h2><div class="grid"><label for="month">Mois<select id="month">' + MONTHS.map(function (m, i) { return '<option value="' + (i + 1) + '">' + cap(m) + '</option>'; }).join('') + '</select></label>' +
       '<label for="year">Année<input id="year" type="number" min="2024" max="2100" step="1" inputmode="numeric"></label>' +
       '<label for="unpaid" id="unp-l">Jours non rémunérés non datés (ancienne saisie)<input id="unpaid" type="number" min="0" step="1" inputmode="numeric"></label></div>' +
@@ -838,6 +838,21 @@
     $('bk-file').onchange = function () { var f = this.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { window.onImportFile(r.result); }; r.readAsText(f); this.value = ''; };
     $('restore-skip').onclick = function () { o.innerHTML = ''; onboarding(); };
   }
+
+  /* ---------- sections repliables (spec 10, C3) ---------- */
+  var OPEN = {};
+  function fold() {
+    $('screen').querySelectorAll('section.panel>h2,.tbl>.th').forEach(function (h) {
+      if (h.querySelector('.fold')) return;
+      var box = h.parentNode, k = h.textContent.split(' — ')[0], b = document.createElement('button');
+      var set = function (o) { box.classList.toggle('shut', !o); b.setAttribute('aria-expanded', String(o)); };
+      b.type = 'button'; b.className = 'fold'; b.innerHTML = h.innerHTML; h.innerHTML = ''; h.appendChild(b);
+      set(window.PAIE_UNFOLD || !!OPEN[k]);
+      b.onclick = function () { OPEN[k] = !OPEN[k]; set(OPEN[k]); };
+    });
+  }
+  var _uM = updMois, _sA = sAnnee, _sR = sReglages;
+  updMois = function () { _uM(); fold(); }; sAnnee = function () { _sA(); fold(); }; sReglages = function () { _sR(); fold(); };
 
   /* ---------- démarrage ---------- */
   function enter() {

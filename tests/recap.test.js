@@ -7,6 +7,7 @@ global.Engine = E;
 const R = require('../app/src/main/assets/recap.js');
 const ref = E.parseExport(fs.readFileSync(path.join(__dirname, 'fixtures', 'backup-android-1.1.0.json'), 'utf8')).data;
 const have = (c) => cp.spawnSync('which', [c]).status === 0;
+const { checkPdf, isA4 } = require('./helpers/pdf-check');   // qpdf s'il est installé, sinon contrôle de structure en JS
 const P = Object.assign({}, ref.profile, { naissance: '1985-04-02', adresse: '12 rue des Lilas', ville: 'Antony', email: 'secret@example.org', telephone: '06 98 76 54 32' });
 const CH = { id: 'e1', nom: 'Martin', prenom: 'Zéphyrine', naissance: '2025-03-01' };
 const sep = ref.months.find(m => m.key === 'c1|2026-09');
@@ -14,7 +15,7 @@ const ctx = (extra) => Object.assign({ P, CH, ST: {} }, extra);
 const normal = (t) => t.replace(/[  ]/g, ' ').replace(/[ \t]+/g, ' ');
 function pdfText(bytes) {
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pdf-')), 'r.pdf'); fs.writeFileSync(f, bytes);
-  return { file: f, text: normal(cp.execFileSync('pdftotext', ['-layout', f, '-'], { encoding: 'utf8' })) };
+  return { file: f, text: normal(cp.execFileSync('pdftotext', ['-enc', 'UTF-8', '-layout', f, '-'], { encoding: 'utf8' })) };
 }
 const monthPdf = (c) => R.pdf(R.layout(R.monthModel(sep, ref.payments, c)));
 
@@ -44,23 +45,21 @@ test('TP6 FR-F10-8 : nom de l’assistante présent ; champ vide ou blanc : aucu
   assert.doesNotThrow(() => R.monthModel(sep, ref.payments, { P: ref.profile, CH, ST: ref.settings }));
 });
 
-test('TP2 FR-F10-1 / NFR-X-3 : PDF valide, une page, A4, < 50 Ko, < 1 s', { skip: !(have('qpdf') && have('pdfinfo')) }, () => {
+test('TP2 FR-F10-1 / NFR-X-3 : PDF valide, une page, A4, < 50 Ko, < 1 s', () => {
   const t0 = Date.now(); const bytes = monthPdf(ctx()); const ms = Date.now() - t0;
-  const { file } = pdfText(bytes);
-  assert.equal(cp.spawnSync('qpdf', ['--check', file]).status, 0, 'qpdf --check');
-  const info = cp.execFileSync('pdfinfo', [file], { encoding: 'utf8' });
-  assert.match(info, /Pages:\s+1\b/); assert.match(info, /Page size:\s+595(\.\d+)? x 84[12](\.\d+)? pts \(A4\)/);
+  const c = checkPdf(bytes);
+  assert.ok(c.ok, 'PDF valide : ' + c.errors.join(' ; '));
+  assert.equal(c.pages, 1); assert.ok(isA4(c), 'A4 : ' + c.width + ' × ' + c.height);
   assert.ok(bytes.length < 50 * 1024, 'taille ' + bytes.length); assert.ok(ms < 1000, 'durée ' + ms);
   assert.ok(!/\/JavaScript|\/JS|\/OpenAction|\/AA|\/Launch|\/URI/.test(Buffer.from(bytes).toString('latin1')), 'aucun contenu actif');
   assert.ok(!/\/Author|\/Creator|\/Producer/.test(Buffer.from(bytes).toString('latin1')), 'aucune métadonnée d’identité');
 });
 
-test('TP3 FR-F10-4/6 : PDF annuel (12 lignes, totaux) et noms de fichier', { skip: !(have('pdftotext') && have('qpdf')) }, () => {
+test('TP3 FR-F10-4/6 : PDF annuel (12 lignes, totaux) et noms de fichier', { skip: !have('pdftotext') }, () => {
   const y = E.yearSummary(ref.months, ref.payments, 2026, '2026-09-07');
   const bytes = R.pdf(R.layout(R.yearModel(y, ctx({ P: Object.assign({}, P, { nannyName: 'Mme Dupont' }) }))));
-  const { text, file } = pdfText(bytes);
-  assert.equal(cp.spawnSync('qpdf', ['--check', file]).status, 0);
-  assert.match(cp.execFileSync('pdfinfo', [file], { encoding: 'utf8' }), /Pages:\s+1\b/);
+  const { text } = pdfText(bytes);
+  const c = checkPdf(bytes); assert.ok(c.ok, c.errors.join(' ; ')); assert.equal(c.pages, 1);
   for (const m of E.MONTHS) assert.ok(text.toLowerCase().includes(m), 'mois ' + m);
   for (const s of ['2026', '40', '364,0', '2 002,00 €', '224,00 €', '2 226,00 €', '1 021,00 €', '1 205,00 €', 'Mme Dupont', 'Montants indicatifs, pas un avis juridique'])
     assert.ok(text.includes(s), 'manque : ' + s);
@@ -82,21 +81,19 @@ test('FR-F10-2 mise en page : tout tient dans la page, caractères accentués et
   assert.equal(R.money(1021), '1 021,00 €'); assert.equal(R.money(-5.5), '-5,50 €'); assert.equal(R.money(0), '0,00 €');
 });
 
-test('Robustesse : mois sans paiement, mois à zéro jour, très longue valeur de nom', { skip: !have('qpdf') }, () => {
+test('Robustesse : mois sans paiement, mois à zéro jour, très longue valeur de nom', () => {
   const empty = Object.assign({}, sep, { mensu: 0, heures: 0, salaire: 0, accueil: 0, entretien: 0, total: 0, cp: [], abs: [], cpOuvres: 0, cpo: 0 });
   for (const c of [ctx(), ctx({ P: Object.assign({}, P, { nannyName: 'X'.repeat(300) }) })]) {
     const bytes = R.pdf(R.layout(R.monthModel(empty, [], c)));
-    const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pdf-')), 'e.pdf'); fs.writeFileSync(f, bytes);
-    assert.equal(cp.spawnSync('qpdf', ['--check', f]).status, 0);
+    const chk = checkPdf(bytes); assert.ok(chk.ok, chk.errors.join(' ; '));
   }
   const t = R.layout(R.monthModel(empty, [], ctx())).filter(o => o.k === 'text').map(o => o.text).join('|');
   assert.ok(/Aucun versement enregistré/.test(t));
 });
 
-test('TR1 NFR-X-2 : poids HTML+CSS+JS < 150 Ko (tous les fichiers de l\'appli) ; recap.js chargé, précaché (SW) et embarqué iOS', () => {
+// TR1 : la mesure du poids (NFR-X-2) est supprimée le 2026-12-02 : plus de budget de poids pour l'appli (décision du demandeur).
+test('TR1 : recap.js chargé, précaché (SW) et embarqué iOS', () => {
   const dir = path.join(__dirname, '..', 'app', 'src', 'main', 'assets');
-  const size = ['index.html', 'style.css', 'engine.js', 'recap.js', 'db.js', 'platform.js', 'config.js', 'account.js', 'app.js', 'sw.js'].reduce((a, f) => a + fs.statSync(path.join(dir, f)).size, 0);
-  assert.ok(size < 150 * 1024, 'poids ' + size);
   assert.ok(fs.readFileSync(path.join(dir, 'index.html'), 'utf8').includes('<script src="recap.js"></script>'));
   assert.ok(/'recap\.js'/.test(fs.readFileSync(path.join(dir, 'sw.js'), 'utf8')));
   const www = fs.mkdtempSync(path.join(os.tmpdir(), 'www-'));

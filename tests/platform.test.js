@@ -29,12 +29,7 @@ test('T2b aller-retour export/import identique', () => {
   assert.deepEqual(again.data, p.data);
 });
 
-// T5 (NFR-1) : poids des assets web, non compressés, borne supérieure du transfert.
-// Budget relevé de 150 à 160 Ko le 2026-12-01 pour F5 (spec 09, NFR-F5-4) : 152,9 Ko en 2.1.0.
-test('T5 poids des assets web < 160 Ko', () => {
-  const total = fs.readdirSync(assets).reduce((a, f) => a + fs.statSync(path.join(assets, f)).size, 0);
-  assert.ok(total < 160 * 1024, 'total ' + total + ' octets');
-});
+// T5 (NFR-1, poids des assets web) supprimée le 2026-12-02 : plus de budget de poids pour l'appli (décision du demandeur).
 
 // T12 (FR-13) : une seule version, la même partout.
 test('T12 version de l\'appli identique dans platform.js et build.gradle', () => {

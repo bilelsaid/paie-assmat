@@ -76,7 +76,7 @@ Les cibles chiffrées sont des objectifs à valider par mesure, pas des constats
 
 | ID | Catégorie | Cible |
 |---|---|---|
-| NFR-1 | Poids | Page web < 160 Ko transférés au premier chargement (150 Ko jusqu'à la 2.0.0, relevé le 2026-12-01 pour F5, spec 09 : 152,9 Ko en 2.1.0 ; 68 Ko à l'origine) |
+| NFR-1 | Poids | ~~Page web < 160 Ko~~ — supprimée le 2026-12-02 : plus de budget de poids pour l'appli (décision du demandeur) |
 | NFR-2 | Démarrage | Appli interactive en moins de 2 s à froid sur un téléphone milieu de gamme ; moins de 1 s sur PC |
 | NFR-3 | Hors ligne | 0 requête réseau à l'exécution, hors téléchargement initial du site web |
 | NFR-4 | Compatibilité | iOS 15 et plus (choix du projet) ; Android 7.0 et plus (minSdk 24 actuel) ; deux dernières versions de Chrome, Edge, Firefox et Safari bureau |
